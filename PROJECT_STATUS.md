@@ -64,7 +64,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 2 — Design system + app shell (done; see Phase 2 verification below)
 - [x] Phase 3 — Appwrite + auth (done; see Phase 3 verification below)
 - [x] Phase 4 — Dashboard + projects + history foundation (done; see Phase 4 verification below)
-- [ ] Phase 5 — Browser automation + SSRF-safe URL validation
+- [x] Phase 5 — Browser automation + SSRF-safe URL validation (done; see Phase 5 verification below)
 - [ ] Phase 6 — Live inspector + CSS playground
 - [ ] Phase 7 — JS + network diagnostics
 - [ ] Phase 8 — Responsive + visual regression
@@ -115,3 +115,16 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Load time stays empty until Phase 9 records performance metrics. Sessions are created by the testing engine from Phase 5; until then History is empty for real users (the live run seeded temporary rows and removed them).
 - Appwrite rate-limits sign-ins and session deletes; heavy scripted use can hit 429 (the UI now says so).
 - The two e2e users still exist; delete them in Appwrite Auth, Users, once verification is accepted. Disable unused auth methods before deployment.
+
+## Phase 5 verification (2026-12-02)
+- Built: SSRF URL guard, Playwright engine manager (Chromium, Firefox, WebKit with real version probe), session runner (navigation, metadata, redirects, timing, console/network collection, PNG screenshot, cancellation, cleanup), authenticated API (`/api/sessions/engines|validate-url|run`), and the real Browser Testing page that saves each run to Test History. Details: docs/browser-automation.md.
+- Backend: lint clean, tests pass (URL guard matrix of about 60 cases, route auth/validation/rate/lock tests, and real-browser tests in all three engines against a local fixture site covering metadata, screenshot, redirects, 404, refused connection, cancel, default-deny of private targets). Frontend: lint clean, 82 tests pass, build OK.
+- **Live security finding fixed:** a live test through a public redirector showed Chromium, Firefox and WebKit followed a redirect to a private address (the private server was hit). Requests are now fetched with redirects disabled and each redirect target is validated first; the same test now shows zero private hits and a clear "blocked" result in all three engines.
+- Live API run (real Appwrite JWT, real internet, 15 checks, all pass): 17 direct SSRF URLs refused (localhost, 127.x, decimal/hex IPs, IPv6 loopback and IPv4-mapped, 169.254.169.254, metadata host, RFC1918, file/ftp/javascript, embedded credentials, DNS names resolving to 127.0.0.1); public-to-private redirect blocked; example.com loads in all 3 engines with distinct versions, user agents and real PNG screenshots at 390 px; HTTP 404 reported with its status; non-existent host and invalid TLS certificate reported cleanly; concurrent second run refused (429); oversized viewport rejected; no secrets or server paths in responses.
+- Live UI run (Playwright, 19 checks, all pass): real engine list with versions and the honest WebKit label, URL validation, SSRF refusal message, 3-engine run with result cards and screenshots, screenshot dialog, run saved to History linked to the chosen project with measured load time and engine versions, Dashboard average load time now real, project "Test" deep link, Cancel (recorded as cancelled, runner immediately reusable), no horizontal overflow at 8 widths x 2 themes, no console errors, test data cleaned up.
+
+## Known limitations (Phase 5)
+- Residual DNS-rebinding window and server-side fetching (see docs/browser-automation.md). WebRTC is not filtered.
+- Screenshots are returned to the page but not stored (Phase 8). Console and network results are shown, not persisted (Phase 7).
+- One run per user at a time; limits are in-memory (a Redis limiter comes with Phase 10 if the backend is scaled out).
+- A Phase 5 throwaway Appwrite user (browzly-e2e-a-...@example.com) exists again; delete it in Auth, Users when done.

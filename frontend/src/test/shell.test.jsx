@@ -42,6 +42,7 @@ function renderAt(path) {
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: '/testing', element: <h1>Browser Testing</h1> }, // the real page has its own tests
           ...navItems.filter((i) => i.path !== '/' && i.phase).map((i) => ({ path: i.path, element: <FeaturePage item={i} /> })),
         ],
       },

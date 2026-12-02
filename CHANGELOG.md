@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 5 — Browser automation and SSRF protection (2026-12-02)
+- Added: URL guard, Chromium/Firefox/WebKit engine manager, session runner with screenshots, redirects, timing and console/network collection, cancellation and cleanup, authenticated sessions API, Browser Testing page with results saved to Test History.
+- Security: every browser request, redirect hop and WebSocket is validated; found and fixed a redirect-to-private-address bypass during live testing.
+- Added: `ALLOW_PRIVATE_TARGETS` (development only), `docs/browser-automation.md`.
+
 ### Phase 4 — Dashboard, projects and history (2026-12-02)
 - Added: projects (create, edit, archive/restore, cascade delete), saved URLs, browser configurations, search/status filter/pagination.
 - Added: real dashboard metrics and trend chart, Test History with filters and pagination, modal/confirm/select/pagination/toast primitives.

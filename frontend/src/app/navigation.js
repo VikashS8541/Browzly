@@ -19,9 +19,8 @@ export const navGroups = [
   {
     label: 'Test',
     items: [
-      { path: '/testing', label: 'Browser Testing', icon: FlaskConical, phase: 5,
-        description: 'Run real Playwright sessions in Chromium, Firefox and WebKit.',
-        empty: 'The test runner is built in Phase 5, after URL validation and SSRF protection.' },
+      { path: '/testing', label: 'Browser Testing', icon: FlaskConical,
+        description: 'Run real Playwright sessions in Chromium, Firefox and WebKit.' },
       { path: '/inspector', label: 'Live Inspector', icon: ScanSearch, phase: 6,
         description: 'Inspect the DOM and computed styles of a page in a controlled browser session.',
         empty: 'Needs the browser session manager from Phase 5.' },

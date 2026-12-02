@@ -26,7 +26,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       onClick={(e) => e.target === ref.current && onClose()} // click on the backdrop
       className={cn(
         'glass m-auto w-[calc(100%-2rem)] rounded-2xl bg-surface p-0 text-fg shadow-pop backdrop:bg-black/55',
-        size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
+        { sm: 'max-w-sm', lg: 'max-w-2xl', xl: 'max-w-5xl' }[size] ?? 'max-w-lg',
       )}
     >
       {open && (

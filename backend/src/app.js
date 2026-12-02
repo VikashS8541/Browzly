@@ -6,12 +6,13 @@ const env = require('./config/env')
 const logger = require('./config/logger')
 const health = require('./routes/health')
 const me = require('./routes/me')
+const { createSessionsRouter } = require('./routes/sessions')
 const { createRequireAuth } = require('./middleware/requireAuth')
 const { createRateLimit } = require('./middleware/rateLimit')
 const { verifyToken } = require('./appwrite/verifyToken')
 
 /** `verify` is injectable for tests; production uses real Appwrite JWT verification. */
-function createApp({ verify = verifyToken } = {}) {
+function createApp({ verify = verifyToken, sessions = {} } = {}) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false)
@@ -25,6 +26,7 @@ function createApp({ verify = verifyToken } = {}) {
   const requireAuth = createRequireAuth(verify)
   app.use('/api', createRateLimit())
   app.use('/api/me', requireAuth, me)
+  app.use('/api/sessions', requireAuth, createSessionsRouter(sessions))
 
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }))
   app.use((err, _req, res, _next) => {

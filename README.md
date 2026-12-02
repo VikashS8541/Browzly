@@ -47,3 +47,7 @@ cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
 - [Changelog](CHANGELOG.md)
 
 Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.
+
+## Browser testing (Phase 5)
+
+The backend runs real Playwright sessions (Chromium, Firefox, WebKit) and blocks local/private targets. See [docs/browser-automation.md](docs/browser-automation.md). To test an app on your own machine, set `ALLOW_PRIVATE_TARGETS=true` in `backend/.env` (development only; ignored in production).

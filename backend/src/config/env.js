@@ -11,6 +11,8 @@ const schema = z.object({
   APPWRITE_API_KEY: z.string().optional(),
   MAX_CONCURRENT_BROWSERS: z.coerce.number().int().positive().default(2),
   REDIS_URL: z.string().optional(),
+  // Development only: lets the runner open private/loopback targets (e.g. your own local app). Ignored in production.
+  ALLOW_PRIVATE_TARGETS: z.enum(['true','false']).default('false').transform((v) => v === 'true'),
 });
 
 const parsed = schema.safeParse(process.env);

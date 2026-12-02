@@ -7,7 +7,7 @@ import { GuestRoute, ProtectedRoute } from '../features/auth/RouteGuards'
 import { navItems } from './navigation'
 import {
   DashboardPage, FeaturePage, ForgotPasswordPage, HistoryPage, LoginPage, NotFoundPage, ProjectDetailPage,
-  ProjectsPage, RegisterPage, ResetPasswordPage, SettingsPage, UiKitPage,
+  ProjectsPage, RegisterPage, ResetPasswordPage, SettingsPage, TestingPage, UiKitPage,
 } from './lazyPages'
 
 // Items still carrying a `phase` are not built yet and render the honest placeholder.
@@ -47,6 +47,7 @@ export const router = createBrowserRouter([
           { index: true, element: <DashboardPage /> },
           { path: '/projects', element: <ProjectsPage /> },
           { path: '/projects/:id', element: <ProjectDetailPage /> },
+          { path: '/testing', element: lazy(<TestingPage />) },
           { path: '/history', element: <HistoryPage /> },
           { path: '/settings', element: <SettingsPage /> },
           ...featureRoutes,
