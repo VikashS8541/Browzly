@@ -73,9 +73,9 @@ describe('application shell', () => {
   })
 
   it('shows the planned-feature state instead of fake data', async () => {
-    renderAt('/network')
+    renderAt('/visual')
     expect(await screen.findByText('Not built yet')).toBeInTheDocument()
-    expect(screen.getByText(/Planned · Phase 7/)).toBeInTheDocument()
+    expect(screen.getByText(/Planned · Phase 8/)).toBeInTheDocument()
   })
 
   it('toggles and persists the theme', async () => {

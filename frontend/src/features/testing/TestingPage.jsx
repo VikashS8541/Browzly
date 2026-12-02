@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Globe, Play, Square } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
@@ -12,19 +12,17 @@ import { Skeleton } from '../../components/ui/Skeleton'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { VIEWPORT_GROUPS, VIEWPORT_MAX, VIEWPORT_MIN } from '../../lib/catalog'
 import { normalizeHttpUrl } from '../../lib/format'
-import { useToastStore } from '../../stores/toastStore'
 import { listProjectOptions } from '../projects/projectsApi'
 import { useUserId } from '../projects/useProjects'
 import { ResultCard } from './ResultCard'
-import { fetchEngines, runTest, saveSession } from './testingApi'
+import { fetchEngines } from './testingApi'
+import { useRunTest } from './useRunTest'
 
 const CUSTOM = 'custom'
 const sizeValue = (w, h) => `${w}x${h}`
 
 export default function TestingPage() {
   const userId = useUserId()
-  const qc = useQueryClient()
-  const toast = useToastStore((s) => s.push)
   const [params] = useSearchParams()
   const [url, setUrl] = useState(params.get('url') ?? '')
   const [projectId, setProjectId] = useState(params.get('project') ?? '')
@@ -34,42 +32,11 @@ export default function TestingPage() {
   const [fullPage, setFullPage] = useState(false)
   const [urlError, setUrlError] = useState('')
   const [output, setOutput] = useState(null)
-  const abortRef = useRef(null)
 
   const engines = useQuery({ queryKey: ['engines'], queryFn: fetchEngines, staleTime: 5 * 60 * 1000, retry: 1 })
   const projects = useQuery({ queryKey: ['projects', 'names', userId], queryFn: () => listProjectOptions(userId), enabled: Boolean(userId) })
 
-  const run = useMutation({
-    mutationFn: async (payload) => {
-      const ctrl = (abortRef.current = new AbortController())
-      const startedAt = new Date()
-      let out
-      let cancelled = false
-      try {
-        out = await runTest(payload.body, ctrl.signal)
-      } catch (err) {
-        if (err.name !== 'AbortError') throw err
-        cancelled = true
-      }
-      // Persist so it shows in History and on the Dashboard. A save failure must not hide the real result.
-      let saved = true
-      try {
-        await saveSession({ userId, projectId, url: payload.body.url, viewport: payload.body.viewport, fullPage: payload.body.fullPage, out, startedAt, cancelled })
-      } catch {
-        saved = false
-      }
-      return { out, cancelled, saved }
-    },
-    onSuccess: ({ out, cancelled, saved }) => {
-      qc.invalidateQueries({ queryKey: ['history'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
-      qc.invalidateQueries({ queryKey: ['projects'] })
-      if (cancelled) toast('Test cancelled', 'warning')
-      else if (!saved) toast('The test ran, but saving it to History failed.', 'warning')
-      setOutput(cancelled ? null : out)
-    },
-    onError: (err) => toast(err.message, 'danger'),
-  })
+  const { run, cancel } = useRunTest({ onResult: (res) => setOutput(res.out) })
 
   const viewport = () => {
     if (size !== CUSTOM) {
@@ -90,7 +57,7 @@ export default function TestingPage() {
     if (!selected.length) return setUrlError('Select at least one browser engine')
     setUrlError('')
     setOutput(null)
-    run.mutate({ body: { url: normalized, engines: selected, viewport: vp, fullPage } })
+    run.mutate({ body: { url: normalized, engines: selected, viewport: vp, fullPage, observeMs: 1000 }, projectId })
   }
 
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
@@ -175,7 +142,7 @@ export default function TestingPage() {
               <Play aria-hidden className="h-4 w-4" /> Run test
             </Button>
             {run.isPending && (
-              <Button variant="secondary" onClick={() => abortRef.current?.abort()}>
+              <Button variant="secondary" onClick={cancel}>
                 <Square aria-hidden className="h-4 w-4" /> Cancel
               </Button>
             )}

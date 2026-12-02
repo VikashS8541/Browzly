@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { engineLabel, STATUS_TONE } from '../../lib/catalog'
@@ -24,7 +25,7 @@ export function SessionList({ sessions, projectNames }) {
           <tbody className="divide-y divide-line/15">
             {sessions.map((s) => (
               <tr key={s.$id}>
-                <td className="max-w-[320px] truncate px-5 py-3 font-medium" title={s.url}>{s.url}</td>
+                <td className="max-w-[320px] truncate px-5 py-3 font-medium" title={s.url}><Link className="hover:text-accent hover:underline" to={`/history/${s.$id}`}>{s.url}</Link></td>
                 {projectNames && <td className="px-3 py-3 text-muted">{projectNames[s.projectId] ?? '—'}</td>}
                 <td className="px-3 py-3 text-muted">{browsersOf(s)}</td>
                 <td className="px-3 py-3"><Badge tone={STATUS_TONE[s.status]}>{s.status}</Badge></td>
@@ -40,7 +41,7 @@ export function SessionList({ sessions, projectNames }) {
           <li key={s.$id}>
             <Card className="p-4">
               <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 break-all text-sm font-medium">{s.url}</p>
+                <Link to={`/history/${s.$id}`} className="min-w-0 break-all text-sm font-medium hover:text-accent">{s.url}</Link>
                 <Badge tone={STATUS_TONE[s.status]}>{s.status}</Badge>
               </div>
               <p className="mt-2 text-xs text-muted">{browsersOf(s)} · {formatDateTime(s.startedAt || s.$createdAt)}</p>

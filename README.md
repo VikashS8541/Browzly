@@ -48,6 +48,10 @@ cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
 
 Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.
 
+## Diagnostics (Phase 7)
+
+JavaScript errors, console output, promise rejections and a full network log from real runs, with saved findings per session. See [docs/diagnostics.md](docs/diagnostics.md).
+
 ## Browser testing (Phase 5)
 
 The backend runs real Playwright sessions (Chromium, Firefox, WebKit) and blocks local/private targets. See [docs/browser-automation.md](docs/browser-automation.md). To test an app on your own machine, set `ALLOW_PRIVATE_TARGETS=true` in `backend/.env` (development only; ignored in production).

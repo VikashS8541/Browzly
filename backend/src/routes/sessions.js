@@ -14,6 +14,8 @@ const runSchema = z.object({
     height: z.number().int().min(200).max(4000),
   }),
   fullPage: z.boolean().optional(),
+  observeMs: z.number().int().min(0).max(10000).optional(), // extra time to watch for late errors and requests
+  screenshot: z.boolean().optional(),
 })
 
 // Private targets are a local-development convenience only and can never be enabled in production.
@@ -68,9 +70,9 @@ function createSessionsRouter({ run = runSession, probe = probeEngines, lookup }
     res.on('close', onClose)
     active.add(userId)
     try {
-      const { url, engines, viewport, fullPage } = parsed.data
+      const { url, engines, viewport, fullPage, observeMs, screenshot } = parsed.data
       const out = await run({
-        url, engines: [...new Set(engines)], viewport, fullPage,
+        url, engines: [...new Set(engines)], viewport, fullPage, observeMs, screenshot,
         maxConcurrent: env.MAX_CONCURRENT_BROWSERS,
         allowPrivate: allowPrivate(),
         signal: ac.signal,

@@ -1,7 +1,9 @@
 const os = require('node:os')
 const pLimitModule = require('p-limit')
 const { closeBrowser, LABELS } = require('./engines')
+const crypto = require('node:crypto')
 const { createGuardedContext, NAV_TIMEOUT_MS, MAX_COLLECTED } = require('./guardedContext')
+const { deriveIssues, summarizeNetwork } = require('../diagnostics/issues')
 const { assertSafeUrl, UrlBlockedError } = require('../security/urlGuard')
 const logger = require('../config/logger')
 
@@ -10,6 +12,9 @@ const pLimit = pLimitModule.default || pLimitModule
 const SESSION_DEADLINE_MS = 45000
 const MAX_FULLPAGE_HEIGHT = 12000
 const MAX_QUEUED = 6
+const MAX_CONSOLE = 300
+const MAX_ERRORS = 100
+const MAX_OBSERVE_MS = 10000
 
 class BusyError extends Error {
   constructor(message) {
@@ -43,6 +48,17 @@ function describeFailure(err, aborted) {
   return { code: 'navigation_failed', message: 'The page could not be loaded' }
 }
 
+function buildDiagnostics({ consoleEntries, consoleCounts, errors, rejections, networkLog, pageUrl }) {
+  const entries = networkLog.entries
+  return {
+    console: { entries: consoleEntries, counts: consoleCounts },
+    errors,
+    rejections,
+    network: { entries, dropped: networkLog.dropped, totals: summarizeNetwork(entries) },
+    issues: deriveIssues({ errors, rejections, consoleEntries, network: entries, pageUrl }),
+  }
+}
+
 /** Close a context, but never wait forever: if the browser is wedged, restart that engine so the next session is clean. */
 async function releaseContext(context, engine) {
   if (!context) return
@@ -60,7 +76,7 @@ async function releaseContext(context, engine) {
  * Run one real navigation + screenshot in one engine and report what happened.
  * Every request the page makes (main document, redirect hops, subresources) is re-validated against the SSRF rules.
  */
-async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal, lookup }) {
+async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal, lookup, observeMs = 0, screenshot = true }) {
   const startedAt = new Date()
   const result = { engine, label: LABELS[engine], startedAt: startedAt.toISOString() }
   let context
@@ -69,6 +85,14 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
   const failedRequests = []
   const consoleErrors = []
   let requests = 0
+  let networkLog = { entries: [], dropped: 0 }
+  let pageUrl = ''
+  const consoleEntries = []
+  const consoleCounts = {}
+  const errors = []
+  const rejections = []
+  const rejectionToken = `__browzly_rejection_${crypto.randomBytes(8).toString('hex')}__` // unguessable, so pages cannot fake findings
+  let t0 = Date.now()
 
   // Cancellation and the overall deadline reject immediately; we never wait on a stuck page to notice.
   let onAbort
@@ -92,22 +116,51 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
     result.browserVersion = guarded.browser.version()
     blocked = guarded.blocked
     routeState = guarded.state
+    networkLog = guarded.network
+    t0 = guarded.network.t0
     if (signal?.aborted) throw new Error('aborted') // cancelled while the browser was starting
     const page = await context.newPage()
     page.on('request', () => { requests += 1 })
     page.on('requestfailed', (r) => {
       if (failedRequests.length < MAX_COLLECTED) failedRequests.push({ url: r.url().slice(0, 300), error: r.failure()?.errorText || 'failed' })
     })
+    // Unhandled promise rejections are not reliably reported by every engine, so the page reports them to the console with a secret marker.
+    await page.addInitScript((token) => {
+      window.addEventListener('unhandledrejection', (ev) => {
+        const r = ev.reason
+        const message = r && r.message ? r.message : String(r)
+        console.error(token + JSON.stringify({ message: String(message).slice(0, 500), stack: r && r.stack ? String(r.stack).slice(0, 1500) : null }))
+      })
+    }, rejectionToken)
     page.on('console', (m) => {
-      if (m.type() === 'error' && consoleErrors.length < MAX_COLLECTED) consoleErrors.push(m.text().slice(0, 300))
+      const text = m.text()
+      const tMs = Date.now() - t0
+      if (text.startsWith(rejectionToken)) {
+        try {
+          const r = JSON.parse(text.slice(rejectionToken.length))
+          if (rejections.length < MAX_ERRORS) rejections.push({ message: r.message, stack: r.stack, tMs })
+        } catch { /* malformed marker: ignore */ }
+        return
+      }
+      consoleCounts[m.type()] = (consoleCounts[m.type()] || 0) + 1
+      if (m.type() === 'error' && consoleErrors.length < MAX_COLLECTED) consoleErrors.push(text.slice(0, 300))
+      if (consoleEntries.length < MAX_CONSOLE) {
+        const loc = m.location()
+        consoleEntries.push({ type: m.type(), text: text.slice(0, 1000), tMs, location: loc?.url ? { url: loc.url.slice(0, 300), line: loc.lineNumber, column: loc.columnNumber } : null })
+      }
     })
     page.on('pageerror', (e) => {
-      if (consoleErrors.length < MAX_COLLECTED) consoleErrors.push(`Uncaught: ${String(e.message || e).slice(0, 300)}`)
+      const message = String(e?.message || e).slice(0, 500)
+      if (consoleErrors.length < MAX_COLLECTED) consoleErrors.push(`Uncaught: ${message.slice(0, 300)}`)
+      if (errors.length < MAX_ERRORS) errors.push({ message, stack: e?.stack ? String(e.stack).slice(0, 1500) : null, tMs: Date.now() - t0 })
     })
+    page.on('crash', () => { if (errors.length < MAX_ERRORS) errors.push({ message: 'The page crashed', stack: null, tMs: Date.now() - t0 }) })
     page.on('dialog', (d) => d.dismiss().catch(() => {}))
 
     const response = await page.goto(safeUrl, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS })
     await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})
+    if (observeMs > 0) await page.waitForTimeout(Math.min(observeMs, MAX_OBSERVE_MS)) // let late errors and requests surface
+    pageUrl = page.url()
 
     const redirects = []
     for (let r = response?.request().redirectedFrom(); r; r = r.redirectedFrom()) {
@@ -124,7 +177,7 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
     const height = fullPage ? await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0) : 0
     const useFull = Boolean(fullPage) && height > 0 && height <= MAX_FULLPAGE_HEIGHT
     const note = fullPage && !useFull ? `Page is taller than ${MAX_FULLPAGE_HEIGHT}px, so only the visible viewport was captured` : undefined
-    const shot = await page.screenshot({ type: 'png', fullPage: useFull })
+    const shot = screenshot ? await page.screenshot({ type: 'png', fullPage: useFull }) : null
 
     Object.assign(result, {
       ok: true,
@@ -142,7 +195,7 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
       failedRequests,
       blockedRequests: blocked,
       consoleErrors,
-      screenshot: { mime: 'image/png', base64: shot.toString('base64'), bytes: shot.length, fullPage: useFull, note },
+      screenshot: shot ? { mime: 'image/png', base64: shot.toString('base64'), bytes: shot.length, fullPage: useFull, note } : null,
     })
   })()
   work.catch(() => {})
@@ -158,6 +211,7 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
     clearTimeout(deadline)
     signal?.removeEventListener('abort', onAbort)
     await releaseContext(context, engine) // always release the browser context
+    result.diagnostics = buildDiagnostics({ consoleEntries, consoleCounts, errors, rejections, networkLog, pageUrl: pageUrl || url })
     result.finishedAt = new Date().toISOString()
     result.durationMs = Date.parse(result.finishedAt) - startedAt.getTime()
   }
@@ -165,13 +219,13 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
 }
 
 /** Runs the requested engines in parallel, bounded by a global concurrency limit and queue length. */
-async function runSession({ url, engines, viewport, fullPage = false, maxConcurrent = 2, allowPrivate = false, signal, lookup }) {
+async function runSession({ url, engines, viewport, fullPage = false, observeMs = 0, screenshot = true, maxConcurrent = 2, allowPrivate = false, signal, lookup }) {
   const run = getLimiter(maxConcurrent)
   if (run.pendingCount + run.activeCount + engines.length > maxConcurrent + MAX_QUEUED) {
     throw new BusyError('The test runner is busy. Try again in a moment.')
   }
   const results = await Promise.all(
-    engines.map((engine) => run(() => runEngine({ url, engine, viewport, fullPage, allowPrivate, signal, lookup }))),
+    engines.map((engine) => run(() => runEngine({ url, engine, viewport, fullPage, observeMs, screenshot, allowPrivate, signal, lookup }))),
   )
   return { results, host: { platform: process.platform, release: os.release(), arch: process.arch } }
 }

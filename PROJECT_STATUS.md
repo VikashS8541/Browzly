@@ -66,7 +66,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 4 — Dashboard + projects + history foundation (done; see Phase 4 verification below)
 - [x] Phase 5 — Browser automation + SSRF-safe URL validation (done; see Phase 5 verification below)
 - [x] Phase 6 — Live inspector + CSS playground (done; see Phase 6 verification below)
-- [ ] Phase 7 — JS + network diagnostics
+- [x] Phase 7 — JS + network diagnostics (done; see Phase 7 verification below)
 - [ ] Phase 8 — Responsive + visual regression
 - [ ] Phase 9 — Accessibility + performance
 - [ ] Phase 10 — Socket.IO progress, cancellation, queue
@@ -125,7 +125,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 
 ## Known limitations (Phase 5)
 - Residual DNS-rebinding window and server-side fetching (see docs/browser-automation.md). WebRTC is not filtered.
-- Screenshots are returned to the page but not stored (Phase 8). Console and network results are shown, not persisted (Phase 7).
+- Screenshots are returned to the page but not stored (Phase 8). Findings are persisted (Phase 7); the full network log and console are shown but not stored.
 - One run per user at a time; limits are in-memory (a Redis limiter comes with Phase 10 if the backend is scaled out).
 - A Phase 5 throwaway Appwrite user (browzly-e2e-a-...@example.com) exists again; delete it in Auth, Users when done.
 
@@ -140,3 +140,16 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - The preview is a screenshot, not a streamed live view; no hover/scroll/typing in it. Matched-rule origins are not shown, only computed values. Shadow DOM and cross-origin iframes are not traversed; the DOM tree is capped at 2,500 elements.
 - Sessions are in memory (a backend restart ends them) and the "Before" view exists only at its capture viewport.
 - The Phase 5 throwaway Appwrite users still exist (browzly-e2e-a/b); delete them in Auth, Users when done.
+
+## Phase 7 verification (2026-12-02)
+- Built: full diagnostics collection in the runner (console, uncaught errors, unhandled rejections, 1000-entry network log with timing, size, redacted headers, redirects and failure reasons), derived findings, `observeMs`/`screenshot` options, JavaScript diagnostics, Network inspector and Session findings pages, persisted findings with masked URLs, history links. Details: docs/diagnostics.md.
+- Backend: lint clean, 113 tests pass (real-browser fixture tests in Chromium, Firefox and WebKit for console, uncaught errors, rejections, 404/500, redacted Set-Cookie, refused connections; pure tests for findings, summary and redaction). Frontend: lint clean, 107 tests pass (10 new for masking, finding rows, grouping, filters, sorting, both pages), build OK.
+- Live API run (real JWT, real internet): httpbin.dev/status/500 gives a critical HTTP 500 finding in Chromium, Firefox and WebKit; bbc.com in Chromium returned 209 requests with real console errors (ad-tech TypeErrors), a 502 on a beacon and deprecation warnings.
+- Live UI run (Playwright, 17 checks, all pass): private URL refused, bbc.com console events listed, level/source/search filters, the same run opened on the Network inspector (170+ real requests), type and status filters, sort, details with redacted headers, findings persisted in Appwrite and listed on the session page with no query strings, category filter, history link, no horizontal overflow on both pages at 8 widths x 2 themes (real theme toggle), no console errors.
+- Real-world findings: WebKit reports an HTTP 500 document as a load failure (diagnostics still captured); a site's own errors vary between runs, so live checks assert behaviour rather than fixed counts.
+
+## Known limitations (Phase 7)
+- Only findings are persisted, not the complete network log or console. Caps: 1000 requests, 300 console entries per engine, 200 saved findings per run.
+- Masking handles URL query strings only; console text can still contain sensitive content. Response bodies are not captured.
+- Timings are measured on the Browzly server, not on your device or network.
+- The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.

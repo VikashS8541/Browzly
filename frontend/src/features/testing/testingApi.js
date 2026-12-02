@@ -6,6 +6,8 @@ export const fetchEngines = () => apiFetch('/api/sessions/engines')
 export const runTest = (payload, signal) =>
   apiFetch('/api/sessions/run', { method: 'POST', body: JSON.stringify(payload), signal })
 
+const countFindings = (d) => ({ javascript: d?.issues?.filter((i) => i.category === 'javascript').length ?? 0, network: d?.issues?.filter((i) => i.category === 'network').length ?? 0 })
+
 /** Average navigation load time across engines that loaded the page; null when none reported one. */
 export function averageLoad(results) {
   const v = results.map((r) => r.timing?.loadMs).filter((n) => Number.isFinite(n) && n > 0)
@@ -21,7 +23,7 @@ export function saveSession({ userId, projectId, url, viewport, fullPage, out, s
     loadMs: averageLoad(results),
     engines: Object.fromEntries(
       results.map((r) => [r.engine, r.ok
-        ? { ok: true, status: r.status, loadMs: r.timing?.loadMs ?? null, consoleErrors: r.consoleErrors.length, failedRequests: r.failedRequests.length, blocked: r.blockedRequests.length }
+        ? { ok: true, status: r.status, loadMs: r.timing?.loadMs ?? null, consoleErrors: r.consoleErrors.length, failedRequests: r.failedRequests.length, blocked: r.blockedRequests.length, findings: countFindings(r.diagnostics) }
         : { ok: false, error: r.error?.code }]),
     ),
   }
@@ -35,7 +37,7 @@ export function saveSession({ userId, projectId, url, viewport, fullPage, out, s
     url: (results.find((r) => r.finalUrl)?.requestedUrl ?? url).slice(0, 2048),
     status,
     browsers: results.length ? results.map((r) => r.engine) : [],
-    categories: ['navigation', 'screenshot'],
+    categories: ['navigation', 'screenshot', 'javascript', 'network'],
     config: JSON.stringify({ viewport, fullPage }),
     summary: JSON.stringify(summary),
     environment: JSON.stringify(environment),

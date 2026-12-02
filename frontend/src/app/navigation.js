@@ -33,12 +33,10 @@ export const navGroups = [
   {
     label: 'Diagnose',
     items: [
-      { path: '/javascript', label: 'JavaScript Diagnostics', icon: Bug, phase: 7,
-        description: 'Runtime errors, console output and unhandled promise rejections from real runs.',
-        empty: 'Diagnostics are collected from real browser sessions starting in Phase 7.' },
-      { path: '/network', label: 'Network Inspector', icon: Network, phase: 7,
-        description: 'Requests, failures, redirects and CORS-related problems captured in the browser.',
-        empty: 'Network capture is built in Phase 7.' },
+      { path: '/javascript', label: 'JavaScript Diagnostics', icon: Bug,
+        description: 'Runtime errors, console output and unhandled promise rejections from real runs.' },
+      { path: '/network', label: 'Network Inspector', icon: Network,
+        description: 'Requests, failures, redirects and CORS-related problems captured in the browser.' },
       { path: '/visual', label: 'Visual Comparison', icon: GitCompare, phase: 8,
         description: 'Pixel-level screenshot comparison across browsers, viewports and runs.',
         empty: 'Screenshot comparison is built in Phase 8.' },

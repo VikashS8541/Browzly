@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 7 — JavaScript and network diagnostics (2026-12-02)
+- Added: full per-engine collection of console output, uncaught errors, unhandled promise rejections and a network log (timing, size, headers, redirects, failure reasons) with server-side header redaction; derived findings (JS errors, failed requests, 4xx/5xx, CORS/CSP, mixed content, slow and large responses).
+- Added: JavaScript diagnostics page (cross-engine grouping, filters, stacks), Network inspector page (filters, sorting, waterfall, details), session findings page, findings saved to the `diagnostics` table with query strings masked, history rows link to findings.
+- Added: `observeMs` and `screenshot` run options, shared run hook and store, `docs/diagnostics.md`.
+
 ### Phase 6 — Live inspector and CSS playground (2026-12-02)
 - Added: inspector sessions API (open, DOM tree, pick, element details, CSS injection, viewport resize, close), Live Inspector page, CSS Playground page with Before/After and saved experiments, shared SSRF-guarded browser context.
 - Security: no user code is evaluated (fixed inspection functions only), injected CSS network requests are validated, sessions are owner-only with idle/lifetime expiry and caps.
