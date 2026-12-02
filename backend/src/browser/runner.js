@@ -177,7 +177,8 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
     const height = fullPage ? await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0) : 0
     const useFull = Boolean(fullPage) && height > 0 && height <= MAX_FULLPAGE_HEIGHT
     const note = fullPage && !useFull ? `Page is taller than ${MAX_FULLPAGE_HEIGHT}px, so only the visible viewport was captured` : undefined
-    const shot = screenshot ? await page.screenshot({ type: 'png', fullPage: useFull }) : null
+    if (screenshot) await page.evaluate(() => (document.fonts ? document.fonts.ready : null)).catch(() => {}) // web fonts settled, so repeated captures are comparable
+    const shot = screenshot ? await page.screenshot({ type: 'png', fullPage: useFull, animations: 'disabled', caret: 'hide' }) : null
 
     Object.assign(result, {
       ok: true,
@@ -230,4 +231,4 @@ async function runSession({ url, engines, viewport, fullPage = false, observeMs 
   return { results, host: { platform: process.platform, release: os.release(), arch: process.arch } }
 }
 
-module.exports = { runSession, runEngine, BusyError }
+module.exports = { runSession, runEngine, BusyError, getLimiter, releaseContext, describeFailure, MAX_QUEUED }

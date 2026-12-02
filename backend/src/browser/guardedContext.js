@@ -38,7 +38,7 @@ function describeNetworkError(e) {
  * network log is recorded (method, status, size, timing, redacted headers, failures, blocked requests).
  * Used by both one-shot test runs and long-lived inspector sessions.
  */
-async function createGuardedContext(engine, { viewport, allowPrivate = false, lookup } = {}) {
+async function createGuardedContext(engine, { viewport, allowPrivate = false, lookup, contextOptions = {} } = {}) {
   const browser = await getBrowser(engine)
   const context = await browser.newContext({
     viewport,
@@ -47,6 +47,7 @@ async function createGuardedContext(engine, { viewport, allowPrivate = false, lo
     permissions: [],
     ignoreHTTPSErrors: false,
     locale: 'en-US',
+    ...contextOptions,
   })
   const blocked = []
   const state = { lastRouteError: null }

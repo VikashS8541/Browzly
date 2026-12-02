@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 8 — Responsive testing and visual comparison (2026-12-02)
+- Added: responsive runs (up to 8 viewports x 3 engines, device profiles, landscape, custom sizes) with real layout measurements (horizontal scroll with culprits, tap targets, small text, missing viewport meta) saved as findings; Responsive Testing page.
+- Added: pixel comparison API (pixelmatch, regions, size-mismatch handling, strict input limits), Visual Comparison page (cross-browser, baselines, re-test, saved comparisons, side-by-side / overlay / diff views), screenshots and diffs stored in Appwrite Storage with per-file owner permissions.
+- Fixed: the `files` bucket had no create permission, so uploads would have failed with 401; `npm run appwrite:setup` now sets it and repairs existing buckets.
+- Changed: run screenshots pause animations, hide the caret and wait for web fonts so repeated captures are comparable.
+- Added: `docs/responsive-visual.md`.
+
 ### Phase 7 — JavaScript and network diagnostics (2026-12-02)
 - Added: full per-engine collection of console output, uncaught errors, unhandled promise rejections and a network log (timing, size, headers, redirects, failure reasons) with server-side header redaction; derived findings (JS errors, failed requests, 4xx/5xx, CORS/CSP, mixed content, slow and large responses).
 - Added: JavaScript diagnostics page (cross-engine grouping, filters, stacks), Network inspector page (filters, sorting, waterfall, details), session findings page, findings saved to the `diagnostics` table with query strings masked, history rows link to findings.

@@ -48,6 +48,10 @@ cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
 
 Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.
 
+## Responsive testing and visual comparison (Phase 8)
+
+Load a page at many viewports and device profiles and measure layout problems, or compare screenshots pixel by pixel across browsers and against saved baselines. See [docs/responsive-visual.md](docs/responsive-visual.md).
+
 ## Diagnostics (Phase 7)
 
 JavaScript errors, console output, promise rejections and a full network log from real runs, with saved findings per session. See [docs/diagnostics.md](docs/diagnostics.md).

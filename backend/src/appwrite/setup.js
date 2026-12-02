@@ -83,6 +83,9 @@ async function ensureTable(tablesDB, t, log) {
   await waitUntilAvailable(listIdx, t.id, 'indexes', t.indexes.map((i) => i.key))
 }
 
+// Signed-in users may create files; reading, updating and deleting is granted per file to its owner (fileSecurity).
+const BUCKET_PERMISSIONS = [Permission.create(Role.users())]
+
 async function ensureBucket(storage, b, log) {
   const created = await ensure(
     () => storage.getBucket({ bucketId: b.id }),
@@ -90,13 +93,25 @@ async function ensureBucket(storage, b, log) {
       storage.createBucket({
         bucketId: b.id,
         name: b.name,
-        permissions: [], // access is granted per file to the owning user
+        permissions: BUCKET_PERMISSIONS,
         fileSecurity: true,
         maximumFileSize: b.maximumFileSize,
         allowedFileExtensions: b.allowedFileExtensions,
       }),
   )
   log(`${created ? 'created' : 'exists '} bucket ${b.id}`)
+  if (!created) {
+    // Buckets made by earlier versions had no create permission, so uploads failed with 401. Reconcile it.
+    await storage.updateBucket({
+      bucketId: b.id,
+      name: b.name,
+      permissions: BUCKET_PERMISSIONS,
+      fileSecurity: true,
+      maximumFileSize: b.maximumFileSize,
+      allowedFileExtensions: b.allowedFileExtensions,
+    })
+    log(`updated bucket ${b.id} permissions`)
+  }
 }
 
 /** Reconcile Appwrite with schema.js. Safe to run repeatedly. */

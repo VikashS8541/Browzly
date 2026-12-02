@@ -47,7 +47,7 @@ Large JSON-like values (config, summary, environment, details) are stored as JSO
 
 ## Storage
 
-One bucket, `files` (png/jpg/jpeg/webp/pdf/json, max 25 MB, file security on, no bucket-level permissions, so each file is readable only by the user it was uploaded for). The Appwrite **free plan allows a single bucket**, so screenshots, diff images and reports share it; the `screenshots` and `reports` tables record what each file is.
+One bucket, `files` (png/jpg/jpeg/webp/pdf/json, max 25 MB, file security on; the only bucket-level permission is `create` for signed-in users, and read/update/delete are granted per file to the uploader, so each file is readable only by its owner). The Appwrite **free plan allows a single bucket**, so screenshots, diff images and reports share it; the `screenshots` and `reports` tables record what each file is.
 
 ## Who does what
 

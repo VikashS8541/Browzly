@@ -67,7 +67,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 5 — Browser automation + SSRF-safe URL validation (done; see Phase 5 verification below)
 - [x] Phase 6 — Live inspector + CSS playground (done; see Phase 6 verification below)
 - [x] Phase 7 — JS + network diagnostics (done; see Phase 7 verification below)
-- [ ] Phase 8 — Responsive + visual regression
+- [x] Phase 8 — Responsive + visual regression (done; see Phase 8 verification below)
 - [ ] Phase 9 — Accessibility + performance
 - [ ] Phase 10 — Socket.IO progress, cancellation, queue
 - [ ] Phase 11 — Reports, runner/provider adapters
@@ -125,7 +125,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 
 ## Known limitations (Phase 5)
 - Residual DNS-rebinding window and server-side fetching (see docs/browser-automation.md). WebRTC is not filtered.
-- Screenshots are returned to the page but not stored (Phase 8). Findings are persisted (Phase 7); the full network log and console are shown but not stored.
+- Run screenshots are returned to the page; only screenshots you save as baselines or comparisons are stored (Phase 8). Findings are persisted (Phase 7); the full network log and console are shown but not stored.
 - One run per user at a time; limits are in-memory (a Redis limiter comes with Phase 10 if the backend is scaled out).
 - A Phase 5 throwaway Appwrite user (browzly-e2e-a-...@example.com) exists again; delete it in Auth, Users when done.
 
@@ -152,4 +152,17 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Only findings are persisted, not the complete network log or console. Caps: 1000 requests, 300 console entries per engine, 200 saved findings per run.
 - Masking handles URL query strings only; console text can still contain sensitive content. Response bodies are not captured.
 - Timings are measured on the Browzly server, not on your device or network.
+- The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.
+
+## Phase 8 verification (2026-12-02)
+- Built: responsive runner (own context per viewport, device profiles, in-page layout probe), `/api/responsive`, pixel comparison (`/api/visual/compare`), Responsive Testing and Visual Comparison pages, baselines and saved comparisons in Appwrite Storage. Details: docs/responsive-visual.md.
+- Real bug found by the live run and fixed: the `files` bucket had no create permission for signed-in users (Phase 3 schema), so every upload returned 401. The schema and `appwrite:setup` now set it and update an existing bucket (the setup was re-run against the live project).
+- Backend: lint clean, 134 tests pass (21 new: pixel comparison identical/changed block/threshold/size mismatch/hostile headers, layout findings, real-browser responsive captures in Chromium, Firefox and WebKit against a fixture with a 900px element, tiny targets and text and no viewport meta, a clean responsive page, device profiles, per-viewport failure, private-target refusal, route auth/validation/limits). Frontend: lint clean, 119 tests pass (12 new), build OK.
+- Live API run (real JWT, real internet, 24 checks, all pass): auth required; 8 device profiles; metadata, localhost and redirect-to-private URLs refused; berkshirehathaway.com in 3 engines x 3 viewports in 14.7 s with JPEG screenshots, measured layout, device note for Firefox; identical screenshots give 0 %; Chromium vs Firefox on example.com gives a measured 1.6 % with a region; threshold 0 is stricter; non-PNG gives 422; a large full-page PNG against a small one is accepted with size mismatch counted; a 60 MB body gets 413.
+- Live UI run (Playwright, about 30 checks, all pass): validation and refused URLs, real screenshots, engine tabs, honest Firefox note, enlarge dialog, custom sizes, cross-browser diff with all three views and region highlight, comparison saved (3 files in Storage), baseline saved, re-test downloaded from Storage (0 % on a static page), saved comparison reloaded, baseline deleted with its files, no horizontal overflow on both pages at 8 widths x 2 themes, Storage empty after cleanup, no console errors.
+
+## Known limitations (Phase 8)
+- Cross-browser diffs are never zero for text-heavy pages (font rendering differs); dynamic content and lazy images differ between any two loads. No ignore-regions or masking yet.
+- Comparison is synchronous CPU work on the API process (capped at 16 megapixels); a queue/worker comes with Phase 10. Responsive and comparison runs block the HTTP request until done (no progress events until Phase 10).
+- Responsive screenshots are not stored; the layout probe inspects at most 4,000 elements and does not enter shadow DOM or iframes. Device profiles are emulation only.
 - The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.

@@ -18,3 +18,5 @@ export const ResetPasswordPage = lazy(() => import('../features/auth/ResetPasswo
 export const JavaScriptPage = lazy(() => import('../features/diagnostics/JavaScriptPage'))
 export const NetworkPage = lazy(() => import('../features/diagnostics/NetworkPage'))
 export const SessionDetailPage = lazy(() => import('../features/diagnostics/SessionDetailPage'))
+export const ResponsivePage = lazy(() => import('../features/responsive/ResponsivePage'))
+export const VisualPage = lazy(() => import('../features/visual/VisualPage'))

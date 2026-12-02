@@ -41,3 +41,11 @@ Requests need `Authorization: Bearer <jwt>` from `account.createJWT()` (15-minut
 
 **Playwright WebKit is not Safari**
 It is the WebKit engine, useful for catching WebKit-specific rendering, but it is not a real Safari or iOS environment.
+
+## Storage
+
+**Saving a baseline or comparison fails with 401 "No permissions provided for action 'create'"**
+The `files` bucket is missing its `create` permission for signed-in users (buckets made before Phase 8). Run `cd backend && npm run appwrite:setup`; it repairs the bucket.
+
+**A saved screenshot cannot be downloaded**
+The app downloads files with your Appwrite JWT. If it says the screenshot no longer exists, the file was deleted in Appwrite; delete the baseline or comparison in Browzly to clean up its row.

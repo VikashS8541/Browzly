@@ -157,6 +157,7 @@ const tables = [
 
 // Appwrite Cloud free plan allows a single bucket, so screenshots, diff images and reports share one.
 // The tables (screenshots.fileId, reports.fileId) record what each file is; every file is owner-only.
+// Bucket permission: signed-in users can create files; read/update/delete are per-file (fileSecurity).
 const buckets = [
   {
     id: 'files',
