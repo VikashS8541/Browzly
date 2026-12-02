@@ -1,27 +1,37 @@
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const pinoHttp = require('pino-http');
-const env = require('./config/env');
-const logger = require('./config/logger');
-const health = require('./routes/health');
+const express = require('express')
+const helmet = require('helmet')
+const cors = require('cors')
+const pinoHttp = require('pino-http')
+const env = require('./config/env')
+const logger = require('./config/logger')
+const health = require('./routes/health')
+const me = require('./routes/me')
+const { createRequireAuth } = require('./middleware/requireAuth')
+const { createRateLimit } = require('./middleware/rateLimit')
+const { verifyToken } = require('./appwrite/verifyToken')
 
-function createApp() {
-  const app = express();
-  app.disable('x-powered-by');
-  app.use(helmet());
-  app.use(cors({ origin: env.corsOrigins, credentials: true }));
-  app.use(express.json({ limit: '1mb' }));
-  if (env.NODE_ENV !== 'test') app.use(pinoHttp({ logger }));
+/** `verify` is injectable for tests; production uses real Appwrite JWT verification. */
+function createApp({ verify = verifyToken } = {}) {
+  const app = express()
+  app.disable('x-powered-by')
+  app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false)
+  app.use(helmet())
+  app.use(cors({ origin: env.corsOrigins, credentials: true }))
+  app.use(express.json({ limit: '1mb' }))
+  if (env.NODE_ENV !== 'test') app.use(pinoHttp({ logger, redact: ['req.headers.authorization'] }))
 
-  app.use('/api/health', health);
+  app.use('/api/health', health)
 
-  app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+  const requireAuth = createRequireAuth(verify)
+  app.use('/api', createRateLimit())
+  app.use('/api/me', requireAuth, me)
+
+  app.use((_req, res) => res.status(404).json({ error: 'Not found' }))
   app.use((err, _req, res, _next) => {
-    logger.error(err);
-    res.status(err.status || 500).json({ error: env.NODE_ENV === 'production' ? 'Internal error' : err.message });
-  });
-  return app;
+    logger.error(err)
+    res.status(err.status || 500).json({ error: env.NODE_ENV === 'production' ? 'Internal error' : err.message })
+  })
+  return app
 }
 
-module.exports = { createApp };
+module.exports = { createApp }

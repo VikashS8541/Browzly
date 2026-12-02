@@ -5,6 +5,7 @@ import { LogoMark } from '../common/Logo'
 import { Button } from '../ui/Button'
 import { ThemeToggle } from './ThemeToggle'
 import { BackendStatus } from './BackendStatus'
+import { UserMenu } from './UserMenu'
 
 export function Header({ onOpenNav, showMenuButton }) {
   const { pathname } = useLocation()
@@ -24,6 +25,7 @@ export function Header({ onOpenNav, showMenuButton }) {
       </p>
       <BackendStatus />
       <ThemeToggle />
+      <UserMenu />
     </header>
   )
 }

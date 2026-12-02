@@ -1,0 +1,49 @@
+# Browzly
+
+A cross-browser, cross-device website testing and debugging platform. Enter a URL and Browzly runs it in real browser engines (Playwright Chromium, Firefox, WebKit) and reports what actually happened: console errors, failed requests, layout and accessibility findings, screenshots and more.
+
+> **Status:** work in progress, built in phases. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what works today. Playwright WebKit on Windows is **not** real Safari, and local engines are not real iOS/Android devices.
+
+## Stack
+
+- **Frontend:** React 19, Vite, Tailwind CSS 3, React Router, TanStack Query, Zustand, react-hook-form + zod, Appwrite web SDK
+- **Backend:** Node.js, Express 5, Playwright, node-appwrite, Socket.IO, pino, Helmet, rate-limiter-flexible
+- **Platform:** Appwrite Cloud (auth, database, storage). Hosting target: Vercel (frontend) + Render (backend), both free tier.
+
+## Getting started
+
+Requires Node 20+.
+
+```
+git clone https://github.com/VikashS8541/Browzly.git
+cd Browzly
+
+cd backend  && npm install && npx playwright install chromium firefox webkit
+cd ../frontend && npm install
+```
+
+Configure Appwrite (see [docs/appwrite.md](docs/appwrite.md)), then:
+
+```
+cp backend/.env.example  backend/.env     # fill in Appwrite values and API key
+cp frontend/.env.example frontend/.env    # fill in endpoint + project id
+cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
+```
+
+## Development
+
+| Where | Command | What |
+|---|---|---|
+| backend | `npm run dev` | API on http://localhost:4000 |
+| frontend | `npm run dev` | App on http://localhost:5173 |
+| both | `npm run lint` / `npm test` | lint / unit tests |
+| frontend | `npm run build` | production build |
+| backend | `RUN_E2E=1 npm test -- tests/e2e` | live Appwrite integration test |
+
+## Docs
+
+- [Appwrite setup, schema and permissions](docs/appwrite.md)
+- [Troubleshooting](TROUBLESHOOTING.md)
+- [Changelog](CHANGELOG.md)
+
+Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.

@@ -68,9 +68,8 @@ export const navGroups = [
   {
     label: 'Account',
     items: [
-      { path: '/settings', label: 'Settings', icon: Settings, phase: 3,
-        description: 'Profile, preferences and defaults.',
-        empty: 'Account settings arrive with authentication in Phase 3.' },
+      { path: '/settings', label: 'Settings', icon: Settings,
+        description: 'Profile, security and preferences.' },
     ],
   },
 ]

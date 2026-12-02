@@ -9,6 +9,9 @@ import { DashboardPage, FeaturePage } from '../app/lazyPages'
 import { ErrorState } from '../components/feedback/ErrorState'
 import { EmptyState } from '../components/feedback/EmptyState'
 import { useThemeStore } from '../stores/themeStore'
+import { useAuthStore } from '../stores/authStore'
+
+vi.mock('../features/auth/authService', () => ({ signOut: vi.fn(), signOutEverywhere: vi.fn() }))
 
 beforeEach(() => {
   localStorage.clear()
@@ -21,6 +24,7 @@ beforeEach(() => {
   }))
   globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'ok', uptime: 5 }) })
   useThemeStore.setState({ theme: 'light' })
+  useAuthStore.setState({ user: { $id: 'u1', name: 'Ada', email: 'ada@example.com' }, status: 'authenticated', notice: null })
 })
 
 function renderAt(path) {
@@ -30,7 +34,7 @@ function renderAt(path) {
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
-          ...navItems.filter((i) => i.path !== '/').map((i) => ({ path: i.path, element: <FeaturePage item={i} /> })),
+          ...navItems.filter((i) => i.path !== '/' && i.phase).map((i) => ({ path: i.path, element: <FeaturePage item={i} /> })),
         ],
       },
     ],

@@ -8,7 +8,8 @@
     "dev": "nodemon src/server.js",
     "test": "vitest run",
     "lint": "eslint src tests",
-    "format": "prettier --write src tests"
+    "format": "prettier --write src tests",
+    "appwrite:setup": "node scripts/appwrite-setup.js"
   },
   "keywords": [],
   "author": "",

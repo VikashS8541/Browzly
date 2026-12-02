@@ -62,7 +62,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 ## Roadmap
 - [x] Phase 1 — Audit + foundation (done; Chromium/Firefox/WebKit installed and launch-tested)
 - [x] Phase 2 — Design system + app shell (done; see Phase 2 verification below)
-- [ ] Phase 3 — Appwrite + auth (**needs your Appwrite project details**)
+- [x] Phase 3 — Appwrite + auth (done; see Phase 3 verification below)
 - [ ] Phase 4 — Dashboard + projects
 - [ ] Phase 5 — Browser automation + SSRF-safe URL validation
 - [ ] Phase 6 — Live inspector + CSS playground
@@ -87,3 +87,18 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Nav pages for later phases are honest "Not built yet" placeholders (labelled with their phase), not working features.
 - Dashboard "Local test engines" card is static copy, not a live engine probe (live probe comes with Phase 5).
 - Backend status badge is hidden below 640px to save header space.
+
+## Phase 3 verification (2026-12-02)
+- Appwrite (Singapore) project provisioned: database `browzly`, 10 tables (row security on, owner-only rows), 1 storage bucket `files`. `npm run appwrite:setup` is idempotent (second run created nothing).
+- Free-plan finding: Appwrite Cloud free allows **one bucket**, so screenshots, diffs and reports share `files` (the earlier two-bucket design was dropped).
+- Backend: Bearer-JWT verification middleware (no API key involved), 60 s cache, 401 vs 503 distinction, per-IP rate limiting. 9 unit tests pass.
+- Frontend: register, login, logout, sign out everywhere, forgot/reset password, protected + guest routes with return-to, session restore on load, session-expiry handling, profile + password + theme settings. 34 unit tests pass.
+- Live integration test (`RUN_E2E=1`, real Appwrite): 7/7 pass: valid JWT accepted, missing/malformed/tampered JWT rejected, user B cannot read/list/update/delete user A's row, anonymous cannot read, files bucket closed to other users.
+- Real-browser UI flow (Playwright Chromium, 18 checks): protected redirect with return-to, validation, wrong-password message, login, reload persistence, guest bounce, profile update, password validation, browser JWT accepted by backend, logout, forgot-password non-revealing message, reset page without params, removed-session redirect, no overflow on login/register/forgot at 8 widths x 2 themes, no console errors (expected Appwrite 401s excluded). All pass.
+- Not verified: the password-reset email round trip (needs a real inbox), registering through the UI with a brand-new account (the account was created through the API by the integration test; the UI form is covered by unit tests and its validation by the browser run), Firefox/WebKit UI.
+
+## Known limitations (Phase 3)
+- Two throwaway test users (`browzly-e2e-*@example.com`) exist in the Appwrite project from the integration test; the API key has no `users.write` scope by design, so delete them in the console if wanted.
+- Email changes and email verification are not implemented yet.
+- The API key was pasted into chat during setup; consider rotating it in the Appwrite console (Overview, API keys) and updating backend/.env.
+- Dashboard still shows no data; projects/history arrive in Phase 4.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 3 — Appwrite and authentication (2026-12-02)
+- Added: declarative Appwrite schema (10 tables, 1 bucket) and an idempotent `npm run appwrite:setup` script; owner-only row security.
+- Added: backend JWT auth middleware (`/api/me`), rate limiting, trust-proxy in production.
+- Added: register, login, logout, sign out everywhere, forgot/reset password, protected and guest routes, session restore and expiry handling, settings page (profile, password, theme), header user menu.
+- Added: live Appwrite integration test (gated by `RUN_E2E=1`), 22 new frontend tests, 7 new backend tests, README, docs/appwrite.md, TROUBLESHOOTING.md.
+- Changed: storage uses a single `files` bucket (Appwrite free plan limit). Settings is now a real page.
+
 ### Phase 2 — Design system and application shell (2026-12-02)
 - Added: glass design system with tokenised light/dark themes (CSS variable RGB channels wired into Tailwind v3), persisted theme with pre-paint script (no wrong-theme flash), OS preference on first visit.
 - Added: responsive app shell — collapsible desktop rail sidebar, mobile/tablet drawer (focus moves in, Escape closes, scroll lock, focus restored), skip link, sticky header with live backend status.

@@ -1,0 +1,40 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
+import { useAuthStore } from '../../stores/authStore'
+import { Button } from '../ui/Button'
+
+/** Account link (to Settings) and sign-out. */
+export function UserMenu() {
+  const user = useAuthStore((s) => s.user)
+  const signOut = useAuthStore((s) => s.signOut)
+  const [busy, setBusy] = useState(false)
+  if (!user) return null
+  const label = user.name || user.email
+  const logout = async () => {
+    setBusy(true)
+    try {
+      await signOut()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      <Link
+        to="/settings"
+        title={`${label} — account settings`}
+        aria-label={`Account settings for ${label}`}
+        className="flex h-10 items-center gap-2 rounded-xl px-1.5 transition hover:bg-line/15 sm:pr-3"
+      >
+        <span aria-hidden className="brand-gradient grid h-8 w-8 place-items-center rounded-lg text-sm font-semibold text-white">
+          {label.charAt(0).toUpperCase()}
+        </span>
+        <span className="hidden max-w-[160px] truncate text-sm font-medium md:block">{label}</span>
+      </Link>
+      <Button variant="ghost" size="icon" onClick={logout} loading={busy} aria-label="Sign out" title="Sign out">
+        {!busy && <LogOut aria-hidden className="h-5 w-5" />}
+      </Button>
+    </div>
+  )
+}

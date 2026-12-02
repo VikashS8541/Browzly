@@ -6,7 +6,7 @@ import { Badge } from '../ui/Badge'
 export function BackendStatus() {
   const { data, isPending, isError } = useQuery({
     queryKey: ['backend-health'],
-    queryFn: ({ signal }) => apiFetch('/api/health', { signal }),
+    queryFn: ({ signal }) => apiFetch('/api/health', { signal, auth: false }),
     refetchInterval: 30_000,
     retry: false,
   })
