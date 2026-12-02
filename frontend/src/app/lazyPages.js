@@ -20,3 +20,5 @@ export const NetworkPage = lazy(() => import('../features/diagnostics/NetworkPag
 export const SessionDetailPage = lazy(() => import('../features/diagnostics/SessionDetailPage'))
 export const ResponsivePage = lazy(() => import('../features/responsive/ResponsivePage'))
 export const VisualPage = lazy(() => import('../features/visual/VisualPage'))
+export const AccessibilityPage = lazy(() => import('../features/audit/AccessibilityPage'))
+export const PerformancePage = lazy(() => import('../features/audit/PerformancePage'))

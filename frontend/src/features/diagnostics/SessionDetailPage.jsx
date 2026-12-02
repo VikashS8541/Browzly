@@ -39,7 +39,7 @@ export default function SessionDetailPage() {
         <Card className="p-5">
           <div className="mb-4 grid gap-3 sm:grid-cols-2">
             <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="all">All categories</option><option value="javascript">JavaScript</option><option value="network">Network</option><option value="css">Layout (responsive)</option>
+              <option value="all">All categories</option><option value="javascript">JavaScript</option><option value="network">Network</option><option value="css">Layout (responsive)</option><option value="accessibility">Accessibility</option><option value="performance">Performance</option>
             </Select>
             <Select label="Severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
               <option value="all">All severities</option><option value="critical">Critical</option><option value="error">Error</option><option value="warning">Warning</option><option value="info">Info</option>

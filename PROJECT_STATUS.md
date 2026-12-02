@@ -68,7 +68,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 6 — Live inspector + CSS playground (done; see Phase 6 verification below)
 - [x] Phase 7 — JS + network diagnostics (done; see Phase 7 verification below)
 - [x] Phase 8 — Responsive + visual regression (done; see Phase 8 verification below)
-- [ ] Phase 9 — Accessibility + performance
+- [x] Phase 9 — Accessibility + performance (done; see Phase 9 verification below)
 - [ ] Phase 10 — Socket.IO progress, cancellation, queue
 - [ ] Phase 11 — Reports, runner/provider adapters
 - [ ] Phase 12 — QA, security review, deploy prep
@@ -153,6 +153,18 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Masking handles URL query strings only; console text can still contain sensitive content. Response bodies are not captured.
 - Timings are measured on the Browzly server, not on your device or network.
 - The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.
+
+## Phase 9 verification (2026-12-02)
+- Built: axe-core accessibility scans and real-browser performance metrics (TTFB, FCP, LCP, CLS, TBT, resources, DOM) via `POST /api/audit/run`, Accessibility and Performance pages, findings saved to Appwrite. Details: docs/accessibility-performance.md.
+- Bugs found by live runs and fixed: TBT was 0 in the test fixture (long task ran before FCP); WebKit reports TTFB 0, now treated as not measured; the Performance page overflowed horizontally below 768px with long request names.
+- Backend: lint clean, 147 tests pass (13 new). Frontend: lint clean, 128 tests pass (9 new), build OK.
+- Live API run (real JWT, real internet, 25 checks, all pass): auth required; SSRF, scheme and redirect-to-private refused; berkshirehathaway.com axe scan in 3 engines in 10.4 s, 5 rules failed, identical across engines; bbc.com performance in 3 engines in 13.2 s (Chromium TTFB 184, FCP 372, LCP 1164, CLS 0.023, TBT 459; Firefox/WebKit list CLS/TBT as unsupported); both checks in one call; a concurrent second audit gets 429; back-to-back sequential audits all succeed.
+- Live UI run (Playwright, about 30 checks, all pass): validation, refused URLs, violations list, tabs, Deque links, affected elements, filters, findings persisted, performance metrics and honest Firefox gaps, no horizontal overflow at 8 widths x 2 themes, no console errors.
+
+## Known limitations (Phase 9)
+- Automated accessibility testing covers only part of WCAG; only the loaded state and same-origin iframes are scanned.
+- Performance is single-load lab data; Firefox and WebKit lack CLS/TBT. Only the latest run is kept in the page; full metrics are not stored.
+- Audits block the HTTP request until done (progress and cancellation come in Phase 10).
 
 ## Phase 8 verification (2026-12-02)
 - Built: responsive runner (own context per viewport, device profiles, in-page layout probe), `/api/responsive`, pixel comparison (`/api/visual/compare`), Responsive Testing and Visual Comparison pages, baselines and saved comparisons in Appwrite Storage. Details: docs/responsive-visual.md.

@@ -10,13 +10,14 @@ const { createSessionsRouter } = require('./routes/sessions')
 const { createInspectorRouter } = require('./routes/inspector')
 const { createResponsiveRouter } = require('./routes/responsive')
 const { createVisualRouter } = require('./routes/visual')
+const { createAuditRouter } = require('./routes/audit')
 const { createInspectorManager } = require('./inspector/manager')
 const { createRequireAuth } = require('./middleware/requireAuth')
 const { createRateLimit } = require('./middleware/rateLimit')
 const { verifyToken } = require('./appwrite/verifyToken')
 
 /** `verify` is injectable for tests; production uses real Appwrite JWT verification. */
-function createApp({ verify = verifyToken, sessions = {}, inspector, responsive = {}, visual = {} } = {}) {
+function createApp({ verify = verifyToken, sessions = {}, inspector, responsive = {}, visual = {}, audit = {} } = {}) {
   const app = express()
   const allowPrivate = env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
   const inspectorManager = inspector || createInspectorManager({ maxSessions: env.INSPECTOR_MAX_SESSIONS, allowPrivate })
@@ -38,6 +39,7 @@ function createApp({ verify = verifyToken, sessions = {}, inspector, responsive 
   app.use('/api/sessions', requireAuth, createSessionsRouter(sessions))
   app.use('/api/inspector', requireAuth, createInspectorRouter(inspectorManager))
   app.use('/api/responsive', requireAuth, createResponsiveRouter(responsive))
+  app.use('/api/audit', requireAuth, createAuditRouter(audit))
   app.use('/api/visual', requireAuth, express.json({ limit: '50mb' }), createVisualRouter(visual))
 
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }))

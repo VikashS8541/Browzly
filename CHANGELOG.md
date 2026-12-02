@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 9 — Accessibility and performance (2026-12-02)
+- Added: axe-core accessibility scans (impact-based findings, needs-review items, Deque help links) and real-browser performance metrics (TTFB, FCP, LCP, CLS, TBT, resources, DOM) across Chromium, Firefox and WebKit; `POST /api/audit/run` with SSRF guard, rate limit and one active audit per user.
+- Added: Accessibility and Performance pages, findings saved to the `diagnostics` table; honest "Not reported" for metrics an engine does not expose.
+- Added: `docs/accessibility-performance.md`; dependency `axe-core`.
+
 ### Phase 8 — Responsive testing and visual comparison (2026-12-02)
 - Added: responsive runs (up to 8 viewports x 3 engines, device profiles, landscape, custom sizes) with real layout measurements (horizontal scroll with culprits, tap targets, small text, missing viewport meta) saved as findings; Responsive Testing page.
 - Added: pixel comparison API (pixelmatch, regions, size-mismatch handling, strict input limits), Visual Comparison page (cross-browser, baselines, re-test, saved comparisons, side-by-side / overlay / diff views), screenshots and diffs stored in Appwrite Storage with per-file owner permissions.
