@@ -10,10 +10,18 @@ import { ErrorState } from '../components/feedback/ErrorState'
 import { EmptyState } from '../components/feedback/EmptyState'
 import { useThemeStore } from '../stores/themeStore'
 import { useAuthStore } from '../stores/authStore'
+import * as dashboardApi from '../features/dashboard/dashboardApi'
 
+vi.mock('../features/dashboard/dashboardApi', async (orig) => ({ ...(await orig()), getDashboardData: vi.fn() }))
 vi.mock('../features/auth/authService', () => ({ signOut: vi.fn(), signOutEverywhere: vi.fn() }))
 
+const emptyDashboard = {
+  totals: { projects: 0, sessions: 0, completed: 0, failed: 0, javascript: 0, network: 0, css: 0, accessibility: 0 },
+  sampleSize: 0, sampleIsPartial: false, websites: 0, avgLoadMs: null, browserUsage: [], trend: [], recentSessions: [], recentProjects: [],
+}
+
 beforeEach(() => {
+  dashboardApi.getDashboardData.mockResolvedValue(emptyDashboard)
   localStorage.clear()
   document.documentElement.classList.remove('dark')
   window.matchMedia = vi.fn().mockImplementation((query) => ({
@@ -58,9 +66,9 @@ describe('application shell', () => {
   it('navigates and marks the active link', async () => {
     const user = userEvent.setup()
     renderAt('/')
-    await user.click(await screen.findByRole('link', { name: 'Projects' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
+    await user.click(await screen.findByRole('link', { name: 'Browser Testing' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Browser Testing' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browser Testing' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows the planned-feature state instead of fake data', async () => {
@@ -119,7 +127,8 @@ describe('dashboard quick start', () => {
   it('shows empty states rather than invented metrics', async () => {
     renderAt('/')
     expect(await screen.findByText('No test sessions yet')).toBeInTheDocument()
-    expect(screen.getAllByText('No data yet')).toHaveLength(6)
+    expect(screen.getByText('No data yet')).toBeInTheDocument() // only the load-time card has no measurement
+    expect(screen.getAllByText('0').length).toBeGreaterThan(5) // real zero counts, not dashes
   })
 })
 

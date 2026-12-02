@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
@@ -45,7 +45,7 @@ function renderApp(path) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  useAuthStore.setState({ user: null, status: 'unauthenticated', notice: null })
+  useAuthStore.setState({ user: null, status: 'unauthenticated', notice: null, explicitSignOut: false })
 })
 
 describe('route guards', () => {
@@ -60,6 +60,15 @@ describe('route guards', () => {
     renderApp('/')
     expect(screen.getByRole('status', { name: 'Checking your session' })).toBeInTheDocument()
     expect(screen.queryByText('Secret dashboard')).not.toBeInTheDocument()
+  })
+
+  it('does not remember the last page after an explicit sign-out', async () => {
+    useAuthStore.setState({ user: ada, status: 'authenticated' })
+    const router = renderApp('/')
+    expect(await screen.findByText('Secret dashboard')).toBeInTheDocument()
+    await act(() => useAuthStore.getState().signOut())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(router.state.location.state).toBeNull()
   })
 
   it('lets signed-in users through and bounces them away from /login', async () => {

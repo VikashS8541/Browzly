@@ -13,10 +13,13 @@ function FullPageLoader() {
 /** Only signed-in users pass; others go to /login and are returned afterwards. */
 export function ProtectedRoute() {
   const status = useAuthStore((s) => s.status)
+  const explicitSignOut = useAuthStore((s) => s.explicitSignOut)
   const location = useLocation()
   if (status === 'loading') return <FullPageLoader />
   if (status !== 'authenticated') {
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+    // Remember the page only for forced redirects, never after the user signs out on purpose.
+    const state = explicitSignOut ? undefined : { from: location.pathname + location.search }
+    return <Navigate to="/login" replace state={state} />
   }
   return <Outlet />
 }

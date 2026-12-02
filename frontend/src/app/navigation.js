@@ -12,9 +12,8 @@ export const navGroups = [
     label: 'Overview',
     items: [
       { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-      { path: '/projects', label: 'Projects', icon: FolderKanban, phase: 4,
-        description: 'Organise websites, saved URLs and browser configurations into projects.',
-        empty: 'No projects yet. Project management arrives together with Appwrite persistence.' },
+      { path: '/projects', label: 'Projects', icon: FolderKanban,
+        description: 'Organise websites, saved URLs and browser configurations into projects.' },
     ],
   },
   {
@@ -57,9 +56,8 @@ export const navGroups = [
   {
     label: 'Records',
     items: [
-      { path: '/history', label: 'Test History', icon: History, phase: 4,
-        description: 'Reopen earlier test sessions and their results.',
-        empty: 'History appears once test sessions are saved.' },
+      { path: '/history', label: 'Test History', icon: History,
+        description: 'Reopen earlier test sessions and their results.' },
       { path: '/reports', label: 'Reports', icon: FileText, phase: 11,
         description: 'Export findings as PDF or JSON.',
         empty: 'Report generation is built in Phase 11.' },

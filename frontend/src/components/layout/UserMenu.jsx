@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
+import { useToastStore } from '../../stores/toastStore'
+import { friendlyAuthError } from '../../features/auth/authErrors'
 import { Button } from '../ui/Button'
 
 /** Account link (to Settings) and sign-out. */
 export function UserMenu() {
   const user = useAuthStore((s) => s.user)
   const signOut = useAuthStore((s) => s.signOut)
+  const toast = useToastStore((s) => s.push)
   const [busy, setBusy] = useState(false)
   if (!user) return null
   const label = user.name || user.email
@@ -15,6 +18,9 @@ export function UserMenu() {
     setBusy(true)
     try {
       await signOut()
+    } catch (err) {
+      // The session is still valid on the server, so stay signed in and say why.
+      toast(`Could not sign out: ${friendlyAuthError(err)}`, 'danger')
     } finally {
       setBusy(false)
     }

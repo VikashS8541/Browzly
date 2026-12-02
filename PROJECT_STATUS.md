@@ -63,7 +63,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 1 — Audit + foundation (done; Chromium/Firefox/WebKit installed and launch-tested)
 - [x] Phase 2 — Design system + app shell (done; see Phase 2 verification below)
 - [x] Phase 3 — Appwrite + auth (done; see Phase 3 verification below)
-- [ ] Phase 4 — Dashboard + projects
+- [x] Phase 4 — Dashboard + projects + history foundation (done; see Phase 4 verification below)
 - [ ] Phase 5 — Browser automation + SSRF-safe URL validation
 - [ ] Phase 6 — Live inspector + CSS playground
 - [ ] Phase 7 — JS + network diagnostics
@@ -102,3 +102,16 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Email changes and email verification are not implemented yet.
 - The API key was pasted into chat during setup; consider rotating it in the Appwrite console (Overview, API keys) and updating backend/.env.
 - Dashboard still shows no data; projects/history arrive in Phase 4.
+
+## Phase 4 verification (2026-12-02)
+- Built: real dashboard (counts, pass/fail, findings by type, browser usage, 14-day trend chart, recent activity and projects), project CRUD with archive/restore and cascade delete, saved URLs (http/https only, duplicates rejected), browser configurations (engines + viewport presets or custom), Test History with project/status/URL filters and pagination. Every number comes from Appwrite rows; with no data the pages show empty states, never sample data.
+- Sign-out now reports failures (e.g. Appwrite rate limit) instead of failing silently; signing out no longer sends the next user to the previous user's last page.
+- Frontend: lint clean, 73/73 tests pass, production build OK. Backend: lint clean, 9 tests pass (7 gated live tests unchanged).
+- Live run against real Appwrite (Playwright Chromium, two throwaway users, 40+ checks, all pass): empty states, validation, create/rename/archive, URL validation and duplicate rejection, persistence after reload, pagination (12 + 2), archived/active filters, search (word and partial), dashboard counts matching seeded data (18 sessions, 10 passed, 5 failed, findings by type, per-browser usage, 3 sites, avg load 1850 ms), history paging/filters, no horizontal overflow (4 pages x 8 widths x 2 themes plus dialog bounds), dialog focus/Escape, **user B sees none of user A's projects/history/dashboard, cannot open, update or delete A's project (401)**, A's project survives, cascade delete leaves zero child rows, test data fully cleaned.
+
+## Known limitations (Phase 4)
+- Website counts on project cards cover the first 100 website rows; dashboard "websites tested", browser usage and trend use the latest 100 sessions (totals and pass/fail counts are exact).
+- The chart is a lazy 418 kB chunk (Recharts); it only loads on the dashboard.
+- Load time stays empty until Phase 9 records performance metrics. Sessions are created by the testing engine from Phase 5; until then History is empty for real users (the live run seeded temporary rows and removed them).
+- Appwrite rate-limits sign-ins and session deletes; heavy scripted use can hit 429 (the UI now says so).
+- The two e2e users still exist; delete them in Appwrite Auth, Users, once verification is accepted. Disable unused auth methods before deployment.

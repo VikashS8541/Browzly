@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 4 — Dashboard, projects and history (2026-12-02)
+- Added: projects (create, edit, archive/restore, cascade delete), saved URLs, browser configurations, search/status filter/pagination.
+- Added: real dashboard metrics and trend chart, Test History with filters and pagination, modal/confirm/select/pagination/toast primitives.
+- Fixed: sign-out failures are now shown to the user; next user is no longer redirected to the previous user's last page.
+- Added: 39 frontend tests (73 total) and a live two-user isolation run.
+
 ### Phase 3 — Appwrite and authentication (2026-12-02)
 - Added: declarative Appwrite schema (10 tables, 1 bucket) and an idempotent `npm run appwrite:setup` script; owner-only row security.
 - Added: backend JWT auth middleware (`/api/me`), rate limiting, trust-proxy in production.

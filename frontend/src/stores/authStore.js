@@ -11,6 +11,8 @@ export const useAuthStore = create((set, get) => ({
   user: null,
   status: 'loading',
   notice: null,
+  // True after the user chose to sign out: the login page must not remember where they were.
+  explicitSignOut: false,
 
   async init() {
     try {
@@ -23,24 +25,24 @@ export const useAuthStore = create((set, get) => ({
 
   async signIn(credentials) {
     const user = await auth.signIn(credentials)
-    set({ user, status: 'authenticated', notice: null })
+    set({ user, status: 'authenticated', notice: null, explicitSignOut: false })
   },
 
   async signUp(details) {
     const user = await auth.signUp(details)
-    set({ user, status: 'authenticated', notice: null })
+    set({ user, status: 'authenticated', notice: null, explicitSignOut: false })
   },
 
   async signOut() {
     await auth.signOut()
     queryClient.clear()
-    set({ user: null, status: 'unauthenticated', notice: null })
+    set({ user: null, status: 'unauthenticated', notice: null, explicitSignOut: true })
   },
 
   async signOutEverywhere() {
     await auth.signOutEverywhere()
     queryClient.clear()
-    set({ user: null, status: 'unauthenticated', notice: null })
+    set({ user: null, status: 'unauthenticated', notice: null, explicitSignOut: true })
   },
 
   setUser: (user) => set({ user }),

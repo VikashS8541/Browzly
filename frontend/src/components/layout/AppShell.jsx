@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../feedback/ErrorBoundary'
 import { PageLoader } from '../feedback/PageLoader'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
+import { Toaster } from '../feedback/Toaster'
 import { cn } from '../../lib/cn'
 
 export function AppShell() {
@@ -91,6 +92,7 @@ export function AppShell() {
           </ErrorBoundary>
         </main>
       </div>
+      <Toaster />
     </div>
   )
 }
