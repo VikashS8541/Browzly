@@ -82,10 +82,17 @@ async function auditEngine({ url, engine, viewport, checks, allowPrivate, lookup
   })
   aborted.catch(() => {})
 
+  const stopped = () => signal?.aborted || deadline.signal.aborted
   const work = (async () => {
+    if (stopped()) throw Object.assign(new Error('aborted'), { aborted: true })
     const safeUrl = await assertSafeUrl(url, { allowPrivate, lookup })
     const guarded = await createGuardedContext(engine, { viewport, allowPrivate, lookup })
     context = guarded.context
+    if (stopped()) { // cancelled or timed out while the browser was starting: nobody else will close this context
+      await releaseContext(context, engine)
+      context = undefined
+      throw Object.assign(new Error('aborted'), { aborted: true })
+    }
     routeState = guarded.state
     blocked = guarded.blocked
     const page = await context.newPage()
@@ -154,12 +161,22 @@ async function auditEngine({ url, engine, viewport, checks, allowPrivate, lookup
 }
 
 /** Run the selected checks in each selected engine. Bounded by the shared browser concurrency and queue. */
-async function runAudit({ url, engines, viewport, checks, maxConcurrent = 2, allowPrivate = false, signal, lookup }) {
+async function runAudit({ url, engines, viewport, checks, maxConcurrent = 2, allowPrivate = false, signal, lookup, onProgress }) {
   const shared = getLimiter(maxConcurrent)
   if (shared.pendingCount + shared.activeCount + engines.length > maxConcurrent + MAX_QUEUED) throw new BusyError('The test runner is busy. Try again in a moment.')
   const own = pLimit(2)
   const startedAt = Date.now()
-  const results = await Promise.all(engines.map((engine) => own(() => shared(() => auditEngine({ url, engine, viewport, checks, allowPrivate, lookup, signal })))))
+  let done = 0
+  const tick = (message) => onProgress?.({ done, total: engines.length, message })
+  tick('Starting')
+  const results = await Promise.all(engines.map((engine) => own(() => shared(async () => {
+    if (signal?.aborted) return { engine, label: LABELS[engine], ok: false, error: { code: 'cancelled', message: 'Test cancelled' }, issues: [] }
+    tick(`Auditing in ${LABELS[engine]}`)
+    const r = await auditEngine({ url, engine, viewport, checks, allowPrivate, lookup, signal })
+    done += 1
+    tick(`${LABELS[engine]} finished`)
+    return r
+  }))))
   return { url, checks, viewport, results, durationMs: Date.now() - startedAt, host: { platform: process.platform, release: os.release(), arch: process.arch, axe: axeCore.version } }
 }
 

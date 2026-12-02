@@ -1,10 +1,11 @@
 import { apiFetch } from '../../lib/api'
+import { runJob } from '../../lib/jobs'
 import { createRow } from '../../lib/db'
 
 export const fetchEngines = () => apiFetch('/api/sessions/engines')
 
 export const runTest = (payload, signal) =>
-  apiFetch('/api/sessions/run', { method: 'POST', body: JSON.stringify(payload), signal })
+  runJob('run', payload, { signal })
 
 const countFindings = (d) => ({ javascript: d?.issues?.filter((i) => i.category === 'javascript').length ?? 0, network: d?.issues?.filter((i) => i.category === 'network').length ?? 0 })
 

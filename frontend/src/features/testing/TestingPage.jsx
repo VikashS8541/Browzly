@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { JobProgress } from '../../components/JobProgress'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Globe, Play, Square } from 'lucide-react'
@@ -152,6 +153,7 @@ export default function TestingPage() {
       </Card>
 
       <div className="mt-6" aria-live="polite">
+        {run.isPending && <JobProgress />}
         {run.isPending && <div role="status" aria-label="Running test" className="grid gap-4 md:grid-cols-2"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div>}
         {run.isError && <ErrorState title="The test could not run" message={run.error.message} />}
         {output && (

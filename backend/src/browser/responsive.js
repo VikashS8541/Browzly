@@ -45,10 +45,17 @@ async function captureViewport({ url, engine, vp, fullPage, observeMs, allowPriv
   aborted.catch(() => {})
   let routeState = { lastRouteError: null }
   let blocked = []
+  const stopped = () => signal?.aborted || deadline.signal.aborted
   const work = (async () => {
+    if (stopped()) throw Object.assign(new Error('aborted'), { aborted: true })
     const safeUrl = await assertSafeUrl(url, { allowPrivate, lookup })
     const guarded = await createGuardedContext(engine, { viewport: { width: vp.width, height: vp.height }, allowPrivate, lookup, contextOptions })
     context = guarded.context
+    if (stopped()) { // cancelled or timed out while the browser was starting: nobody else will close this context
+      await releaseContext(context, engine)
+      context = undefined
+      throw Object.assign(new Error('aborted'), { aborted: true })
+    }
     routeState = guarded.state
     blocked = guarded.blocked
     const page = await context.newPage()
@@ -89,7 +96,7 @@ async function captureViewport({ url, engine, vp, fullPage, observeMs, allowPriv
 }
 
 /** Capture every requested viewport for every requested engine. Bounded by a per-request and a global concurrency limit. */
-async function runResponsive({ url, engines, viewports, fullPage = true, observeMs = 0, maxConcurrent = 2, allowPrivate = false, signal, lookup }) {
+async function runResponsive({ url, engines, viewports, fullPage = true, observeMs = 0, maxConcurrent = 2, allowPrivate = false, signal, lookup, onProgress }) {
   if (viewports.length > MAX_VIEWPORTS) throw Object.assign(new Error(`At most ${MAX_VIEWPORTS} viewports per run`), { status: 400 })
   const shared = getLimiter(maxConcurrent)
   if (shared.pendingCount + shared.activeCount >= maxConcurrent + MAX_QUEUED) throw new BusyError('The test runner is busy. Try again in a moment.')
@@ -100,13 +107,21 @@ async function runResponsive({ url, engines, viewports, fullPage = true, observe
   const onAbort = () => batch.abort()
   signal?.addEventListener('abort', onAbort)
   const startedAt = Date.now()
+  let finished = 0
+  const total = engines.length * viewports.length
+  const tick = (message) => onProgress?.({ done: finished, total, message })
+  tick('Starting')
   try {
     const jobs = []
     for (const engine of engines) {
       for (const vp of viewports) {
         jobs.push({ engine, vp, promise: own(() => shared(async () => {
-          if (batch.signal.aborted && !signal?.aborted) return { id: vp.id, label: vp.label, width: vp.width, height: vp.height, ok: false, error: { code: 'timeout', message: 'Skipped: the run reached its time limit' }, notes: [], issues: [] }
-          return captureViewport({ url, engine, vp, fullPage, observeMs, allowPrivate, lookup, signal: batch.signal })
+          if (batch.signal.aborted) return { id: vp.id, label: vp.label, width: vp.width, height: vp.height, ok: false, error: signal?.aborted ? { code: 'cancelled', message: 'Test cancelled' } : { code: 'timeout', message: 'Skipped: the run reached its time limit' }, notes: [], issues: [] }
+          tick(`${LABELS[engine]} at ${vp.label || vp.width + ' x ' + vp.height}`)
+          const r = await captureViewport({ url, engine, vp, fullPage, observeMs, allowPrivate, lookup, signal: batch.signal })
+          finished += 1
+          tick(`${LABELS[engine]} at ${vp.label || vp.width + ' x ' + vp.height} done`)
+          return r
         })) })
       }
     }

@@ -96,8 +96,10 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
 
   // Cancellation and the overall deadline reject immediately; we never wait on a stuck page to notice.
   let onAbort
+  let stopped = false
   const aborted = new Promise((_, reject) => {
     onAbort = () => {
+      stopped = true
       reject(Object.assign(new Error('aborted'), { aborted: true }))
       context?.close().catch(() => {})
     }
@@ -110,9 +112,15 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
   }, SESSION_DEADLINE_MS)
 
   const work = (async () => {
+    if (stopped) throw Object.assign(new Error('aborted'), { aborted: true })
     const safeUrl = await assertSafeUrl(url, { allowPrivate, lookup })
     const guarded = await createGuardedContext(engine, { viewport, allowPrivate, lookup })
     context = guarded.context
+    if (stopped) { // cancelled or timed out while the browser was starting: nobody else will close this context
+      await releaseContext(context, engine)
+      context = undefined
+      throw Object.assign(new Error('aborted'), { aborted: true })
+    }
     result.browserVersion = guarded.browser.version()
     blocked = guarded.blocked
     routeState = guarded.state
@@ -220,13 +228,23 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
 }
 
 /** Runs the requested engines in parallel, bounded by a global concurrency limit and queue length. */
-async function runSession({ url, engines, viewport, fullPage = false, observeMs = 0, screenshot = true, maxConcurrent = 2, allowPrivate = false, signal, lookup }) {
+async function runSession({ url, engines, viewport, fullPage = false, observeMs = 0, screenshot = true, maxConcurrent = 2, allowPrivate = false, signal, lookup, onProgress }) {
   const run = getLimiter(maxConcurrent)
   if (run.pendingCount + run.activeCount + engines.length > maxConcurrent + MAX_QUEUED) {
     throw new BusyError('The test runner is busy. Try again in a moment.')
   }
+  let done = 0
+  const tick = (message) => onProgress?.({ done, total: engines.length, message })
+  tick('Starting')
   const results = await Promise.all(
-    engines.map((engine) => run(() => runEngine({ url, engine, viewport, fullPage, observeMs, screenshot, allowPrivate, signal, lookup }))),
+    engines.map((engine) => run(async () => {
+      if (signal?.aborted) return { engine, label: LABELS[engine], ok: false, error: { code: 'cancelled', message: 'Test cancelled' } }
+      tick(`Loading the page in ${LABELS[engine]}`)
+      const r = await runEngine({ url, engine, viewport, fullPage, observeMs, screenshot, allowPrivate, signal, lookup })
+      done += 1
+      tick(`${LABELS[engine]} finished`)
+      return r
+    })),
   )
   return { results, host: { platform: process.platform, release: os.release(), arch: process.arch } }
 }

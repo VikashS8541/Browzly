@@ -58,4 +58,4 @@ function createAuditRouter({ run = runAudit, lookup } = {}) {
   return router
 }
 
-module.exports = { createAuditRouter }
+module.exports = { createAuditRouter, schema: schema }

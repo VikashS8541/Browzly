@@ -48,6 +48,10 @@ cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
 
 Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.
 
+## Job queue and live progress (Phase 10)
+
+Tests are queued on the server, report real progress over Socket.IO and can be cancelled. See [docs/queue-realtime.md](docs/queue-realtime.md).
+
 ## Accessibility and performance (Phase 9)
 
 Scan a page with axe-core and measure real browser performance metrics in each engine. See [docs/accessibility-performance.md](docs/accessibility-performance.md).

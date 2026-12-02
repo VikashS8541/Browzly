@@ -90,4 +90,4 @@ function createSessionsRouter({ run = runSession, probe = probeEngines, lookup }
   return router
 }
 
-module.exports = { createSessionsRouter }
+module.exports = { createSessionsRouter, runSchema }

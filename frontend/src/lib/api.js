@@ -22,6 +22,8 @@ export const clearJwtCache = () => {
   cachedJwt = null
 }
 
+export async function getAuthToken() { return getJwt() }
+
 async function getJwt() {
   if (cachedJwt && cachedJwt.expires > Date.now()) return cachedJwt.token
   const { jwt } = await account.createJWT()

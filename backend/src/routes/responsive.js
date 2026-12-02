@@ -77,4 +77,4 @@ function createResponsiveRouter({ run = runResponsive, lookup } = {}) {
   return router
 }
 
-module.exports = { createResponsiveRouter }
+module.exports = { createResponsiveRouter, runSchema }

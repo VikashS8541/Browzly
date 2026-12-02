@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { JobProgress } from '../../components/JobProgress'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Maximize2, Play, Plus, RotateCw, Smartphone, Square } from 'lucide-react'
@@ -224,6 +225,7 @@ export default function ResponsivePage() {
       </Card>
 
       <div className="mt-6" aria-live="polite">
+        {run.isPending && <JobProgress />}
         {run.isPending && <div role="status" aria-label="Running responsive test" className="grid gap-4 md:grid-cols-3"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div>}
         {run.isError && run.error.name !== 'AbortError' && <ErrorState title="The responsive test could not run" message={run.error.message} />}
         {!run.isPending && !output && !run.isError && <EmptyState icon={Smartphone} title="No results yet" description="Choose viewports and run a test. Everything shown comes from real browser page loads." />}

@@ -69,7 +69,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 7 — JS + network diagnostics (done; see Phase 7 verification below)
 - [x] Phase 8 — Responsive + visual regression (done; see Phase 8 verification below)
 - [x] Phase 9 — Accessibility + performance (done; see Phase 9 verification below)
-- [ ] Phase 10 — Socket.IO progress, cancellation, queue
+- [x] Phase 10 — Socket.IO progress, cancellation, queue (done; see Phase 10 verification below)
 - [ ] Phase 11 — Reports, runner/provider adapters
 - [ ] Phase 12 — QA, security review, deploy prep
 
@@ -153,6 +153,19 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Masking handles URL query strings only; console text can still contain sensitive content. Response bodies are not captured.
 - Timings are measured on the Browzly server, not on your device or network.
 - The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.
+
+## Phase 10 verification (2026-12-03)
+- Built: in-process job queue (create, list, result and cancel endpoints under /api/jobs), Socket.IO live updates with JWT-authenticated sockets, real per-engine/per-viewport progress from all three runners, queue positions, server-side cancellation; every test page now runs through jobs and shows a progress panel with Cancel. Details: docs/queue-realtime.md.
+- Real bug found by the live runs and fixed: cancelling a many-viewport run left queued units starting afterwards and opening browser contexts that were never closed (backend memory grew to about 1.5 GB and the process eventually vanished). Runners now skip work once cancelled and close any context that finishes starting after the abort. Regression test asserts zero open contexts after a cancel (verified to fail without the fix: 8 leaked contexts). Memory after the same live run: about 300 MB.
+- Backend: lint clean, 162 tests pass (15 new: queue order and limits, per-user lock, queued and running cancel, forced release, safe errors, result expiry, routes auth/validation/ownership, real sockets (auth, per-user rooms, connection cap), real-browser progress and cancel). Frontend: lint clean, 137 tests pass (9 new), build OK.
+- Live API run (real JWT, real internet, 3 users, 25 checks, all pass, run twice): auth on REST and sockets, 3-engine audit with queued/running/completed events and per-engine progress, no events for other users, ownership 404s, 429 for a second job, cancel of a running 18-capture job in about 110 ms, immediate new job after cancel, 3 users on 2 slots (third waits as position 1 and later runs), SSRF refusals and redirect-to-private blocked inside a job, old synchronous endpoint still works.
+- Live UI run (Playwright, 19 checks, all pass): live progress with real counts and engine names, result after progress, websocket opened, job API used, Cancel stops a running responsive run in about 90 ms with no partial results, real queue position shown while two other users hold both slots then the job runs and finishes, no horizontal overflow with the progress panel at 8 widths in both themes, runs still saved to History, no console errors.
+
+## Known limitations (Phase 10)
+- The queue lives in one backend process: a restart drops queued and running jobs. BullMQ/Redis is not used (no second worker to justify it); scaling out needs a shared queue, a Redis rate limiter and the Socket.IO Redis adapter.
+- Reloading the page during a run loses the live view (the job still finishes server-side; findings are saved by the browser, so they are not saved). Results are kept in memory for 10 minutes, the latest 2 per user.
+- The older synchronous endpoints keep their own per-user locks, separate from the job queue.
+- The Appwrite throwaway users browzly-e2e-a, -b and -c still exist; delete them in Auth, Users when done.
 
 ## Phase 9 verification (2026-12-02)
 - Built: axe-core accessibility scans and real-browser performance metrics (TTFB, FCP, LCP, CLS, TBT, resources, DOM) via `POST /api/audit/run`, Accessibility and Performance pages, findings saved to Appwrite. Details: docs/accessibility-performance.md.

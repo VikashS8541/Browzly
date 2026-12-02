@@ -1,5 +1,6 @@
 import { account, tablesDB, DATABASE_ID, ID, Permission, Role } from '../../lib/appwrite'
 import { clearJwtCache } from '../../lib/api'
+import { closeSocket } from '../../lib/socket'
 
 /** Current user, or null when there is no valid session. */
 export async function fetchCurrentUser() {
@@ -48,6 +49,7 @@ export async function signUp({ name, email, password }) {
 
 export async function signOut() {
   clearJwtCache()
+  closeSocket()
   try {
     await account.deleteSession({ sessionId: 'current' })
   } catch (err) {
@@ -57,6 +59,7 @@ export async function signOut() {
 
 export async function signOutEverywhere() {
   clearJwtCache()
+  closeSocket()
   await account.deleteSessions()
 }
 

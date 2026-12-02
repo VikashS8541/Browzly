@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { JobProgress } from '../../components/JobProgress'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, GitCompare, Globe, Play, RefreshCw, Save, Trash2 } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -222,6 +223,7 @@ export default function VisualPage() {
       </Card>
 
       <div className="mt-6 space-y-4" aria-live="polite">
+        {(capture.isPending || retest.isPending) && <JobProgress />}
         {(capture.isPending || retest.isPending) && <div role="status" aria-label="Capturing screenshots"><Skeleton className="h-64 rounded-2xl" /></div>}
         {captured && captured.comparisons.length === 0 && !capture.isPending && (
           <Card className="p-5 text-sm text-muted">

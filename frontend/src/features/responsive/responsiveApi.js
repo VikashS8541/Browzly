@@ -1,4 +1,5 @@
 import { apiFetch } from '../../lib/api'
+import { runJob } from '../../lib/jobs'
 import { createRow } from '../../lib/db'
 import { saveDiagnostics } from '../diagnostics/diagnosticsApi'
 import { summarizeEngine, toFindingResults } from './viewports'
@@ -6,7 +7,7 @@ import { summarizeEngine, toFindingResults } from './viewports'
 export const fetchProfiles = () => apiFetch('/api/responsive/profiles')
 
 export const runResponsive = (payload, signal) =>
-  apiFetch('/api/responsive/run', { method: 'POST', body: JSON.stringify(payload), signal })
+  runJob('responsive', payload, { signal })
 
 /** Persist a responsive run as a history session plus its layout findings (category "css"). */
 export async function saveResponsiveRun({ userId, projectId, out, url, startedAt, landscape }) {

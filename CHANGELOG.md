@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 10 — Job queue, live progress and cancellation (2026-12-03)
+- Added: job queue API (/api/jobs), FIFO queue with per-user and global limits, Socket.IO live updates (JWT-authenticated, per-user rooms), real progress from the runners, server-side cancellation, progress panel with queue position and Cancel on every test page.
+- Fixed: cancelling a running responsive/audit/run job could leave browser contexts open and keep loading pages (memory growth); runners now stop starting work and close late contexts after a cancel.
+- Added: the JOB_QUEUE_MAX setting, docs/queue-realtime.md, and socket.io-client as a backend dev dependency for tests.
+
 ### Phase 9 — Accessibility and performance (2026-12-02)
 - Added: axe-core accessibility scans (impact-based findings, needs-review items, Deque help links) and real-browser performance metrics (TTFB, FCP, LCP, CLS, TBT, resources, DOM) across Chromium, Firefox and WebKit; `POST /api/audit/run` with SSRF guard, rate limit and one active audit per user.
 - Added: Accessibility and Performance pages, findings saved to the `diagnostics` table; honest "Not reported" for metrics an engine does not expose.

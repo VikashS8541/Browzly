@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { JobProgress } from '../../components/JobProgress'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Globe, Play, Square } from 'lucide-react'
@@ -76,6 +77,7 @@ export function RunPanel({ cta = 'Run diagnostics' }) {
           {run.isPending && <Button variant="secondary" onClick={cancel}><Square aria-hidden className="h-4 w-4" /> Cancel</Button>}
           <p className="text-xs text-muted">Every run is saved to Test history with its findings. Query strings are removed from saved findings.</p>
         </div>
+        {run.isPending && <JobProgress />}
       </form>
     </Card>
   )

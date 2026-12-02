@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { JobProgress } from '../../components/JobProgress'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Play, Square } from 'lucide-react'
@@ -97,6 +98,7 @@ export function AuditPanel({ checks, cta, note }) {
             <p className="text-xs text-muted">{note}</p>
           </div>
         </form>
+        {run.isPending && <JobProgress />}
       </Card>
       {run.isPending && <div role="status" aria-label="Running audit" className="mt-6 grid gap-4 md:grid-cols-3"><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>}
     </>

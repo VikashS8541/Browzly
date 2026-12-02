@@ -1,9 +1,9 @@
-import { apiFetch } from '../../lib/api'
+import { runJob } from '../../lib/jobs'
 import { createRow } from '../../lib/db'
 import { saveDiagnostics } from '../diagnostics/diagnosticsApi'
 
 export const runAudit = (payload, signal) =>
-  apiFetch('/api/audit/run', { method: 'POST', body: JSON.stringify(payload), signal })
+  runJob('audit', payload, { signal })
 
 /** Persist an audit as a history session plus its findings (category accessibility / performance). */
 export async function saveAuditRun({ userId, projectId, out, startedAt }) {
