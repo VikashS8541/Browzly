@@ -1,18 +1,15 @@
 const os = require('node:os')
 const pLimitModule = require('p-limit')
-const { getBrowser, closeBrowser, LABELS } = require('./engines')
+const { closeBrowser, LABELS } = require('./engines')
+const { createGuardedContext, NAV_TIMEOUT_MS, MAX_COLLECTED } = require('./guardedContext')
 const { assertSafeUrl, UrlBlockedError } = require('../security/urlGuard')
 const logger = require('../config/logger')
 
 const pLimit = pLimitModule.default || pLimitModule
 
-const NAV_TIMEOUT_MS = 20000
 const SESSION_DEADLINE_MS = 45000
 const MAX_FULLPAGE_HEIGHT = 12000
-const MAX_COLLECTED = 50
 const MAX_QUEUED = 6
-const VERDICT_TTL_MS = 5000
-const MAX_BODY_BYTES = 25 * 1024 * 1024
 
 class BusyError extends Error {
   constructor(message) {
@@ -67,11 +64,11 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
   const startedAt = new Date()
   const result = { engine, label: LABELS[engine], startedAt: startedAt.toISOString() }
   let context
-  const blocked = []
+  let blocked = []
+  let routeState = { lastRouteError: null }
   const failedRequests = []
   const consoleErrors = []
   let requests = 0
-  let lastRouteError = null // network error from our own fetch, used to classify a failed navigation
 
   // Cancellation and the overall deadline reject immediately; we never wait on a stuck page to notice.
   let onAbort
@@ -90,92 +87,12 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
 
   const work = (async () => {
     const safeUrl = await assertSafeUrl(url, { allowPrivate, lookup })
-    const browser = await getBrowser(engine)
-    result.browserVersion = browser.version()
-    context = await browser.newContext({
-      viewport,
-      acceptDownloads: false,
-      serviceWorkers: 'block',
-      permissions: [],
-      ignoreHTTPSErrors: false,
-      locale: 'en-US',
-    })
-
+    const guarded = await createGuardedContext(engine, { viewport, allowPrivate, lookup })
+    context = guarded.context
+    result.browserVersion = guarded.browser.version()
+    blocked = guarded.blocked
+    routeState = guarded.state
     if (signal?.aborted) throw new Error('aborted') // cancelled while the browser was starting
-    const verdicts = new Map() // host -> { at, verdict }, short-lived so DNS changes are noticed
-    const check = async (target) => {
-      const host = new URL(target).hostname
-      const hit = verdicts.get(host)
-      if (hit && Date.now() - hit.at < VERDICT_TTL_MS) return hit.verdict
-      let verdict = 'ok'
-      try {
-        await assertSafeUrl(target, { allowPrivate, lookup })
-      } catch (e) {
-        verdict = e
-      }
-      verdicts.set(host, { at: Date.now(), verdict })
-      return verdict
-    }
-    const block = (target, reason) => {
-      if (blocked.length < MAX_COLLECTED) blocked.push({ url: target.slice(0, 300), reason })
-    }
-
-    // The browsers follow redirects inside their network stack, where we cannot see them, so every request is fetched
-    // by us without following redirects. A redirect target is validated BEFORE the browser is allowed to follow it.
-    await context.route('**/*', async (route) => {
-      const reqUrl = route.request().url()
-      if (!/^https?:/i.test(reqUrl)) return route.continue() // data:, blob:, about: carry no network destination
-      const verdict = await check(reqUrl)
-      if (verdict !== 'ok') {
-        block(reqUrl, verdict.message)
-        return route.abort('blockedbyclient').catch(() => {})
-      }
-      let response
-      try {
-        response = await route.fetch({ maxRedirects: 0, timeout: NAV_TIMEOUT_MS })
-      } catch (e) {
-        lastRouteError = e
-        return route.abort('failed').catch(() => {})
-      }
-      const status = response.status()
-      const location = response.headers().location
-      if (status >= 300 && status < 400 && location) {
-        let target
-        try {
-          target = new URL(location, reqUrl).href
-        } catch {
-          block(reqUrl, 'Redirect to an invalid URL')
-          return route.abort('blockedbyclient').catch(() => {})
-        }
-        const next = /^https?:/i.test(target) ? await check(target) : new UrlBlockedError('scheme_blocked', 'Redirect to a non-http URL')
-        if (next !== 'ok') {
-          block(target, next.message)
-          return route.abort('blockedbyclient').catch(() => {})
-        }
-      }
-      const declared = Number(response.headers()['content-length'] || 0)
-      if (declared > MAX_BODY_BYTES) {
-        block(reqUrl, 'Response is larger than the 25 MB limit')
-        return route.abort('failed').catch(() => {})
-      }
-      const body = await response.body().catch(() => null)
-      if (!body || body.length > MAX_BODY_BYTES) {
-        block(reqUrl, 'Response is larger than the 25 MB limit')
-        return route.abort('failed').catch(() => {})
-      }
-      return route.fulfill({ response, body }).catch(() => {})
-    })
-    // WebSockets bypass request routing, so validate their destination too.
-    await context.routeWebSocket(/.*/, async (ws) => {
-      const target = ws.url().replace(/^ws/i, 'http')
-      const verdict = await check(target)
-      if (verdict !== 'ok') {
-        block(ws.url(), verdict.message)
-        return ws.close({ code: 1008, reason: 'blocked' })
-      }
-      ws.connectToServer()
-    })
-
     const page = await context.newPage()
     page.on('request', () => { requests += 1 })
     page.on('requestfailed', (r) => {
@@ -232,7 +149,7 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
   try {
     await Promise.race([work, aborted])
   } catch (err) {
-    let f = describeFailure(lastRouteError && /ERR_FAILED/.test(String(err.message)) ? lastRouteError : err, signal?.aborted || err.aborted)
+    let f = describeFailure(routeState.lastRouteError && /ERR_FAILED/.test(String(err.message)) ? routeState.lastRouteError : err, signal?.aborted || err.aborted)
     // Firefox and WebKit report a blocked redirect as a generic failure; we know why.
     if (f.code === 'navigation_failed' && blocked.length) f = { code: 'blocked', message: 'The page redirected somewhere that is not allowed' }
     if (f.code === 'navigation_failed') logger.warn({ engine, err: String(err.message).slice(0, 300) }, 'session failed')

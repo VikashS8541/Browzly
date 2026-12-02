@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Phase 6 — Live inspector and CSS playground (2026-12-02)
+- Added: inspector sessions API (open, DOM tree, pick, element details, CSS injection, viewport resize, close), Live Inspector page, CSS Playground page with Before/After and saved experiments, shared SSRF-guarded browser context.
+- Security: no user code is evaluated (fixed inspection functions only), injected CSS network requests are validated, sessions are owner-only with idle/lifetime expiry and caps.
+- Added: `INSPECTOR_MAX_SESSIONS`, `docs/inspector.md`.
+
 ### Phase 5 — Browser automation and SSRF protection (2026-12-02)
 - Added: URL guard, Chromium/Firefox/WebKit engine manager, session runner with screenshots, redirects, timing and console/network collection, cancellation and cleanup, authenticated sessions API, Browser Testing page with results saved to Test History.
 - Security: every browser request, redirect hop and WebSocket is validated; found and fixed a redirect-to-private-address bypass during live testing.

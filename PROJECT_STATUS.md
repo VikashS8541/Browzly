@@ -65,7 +65,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 3 — Appwrite + auth (done; see Phase 3 verification below)
 - [x] Phase 4 — Dashboard + projects + history foundation (done; see Phase 4 verification below)
 - [x] Phase 5 — Browser automation + SSRF-safe URL validation (done; see Phase 5 verification below)
-- [ ] Phase 6 — Live inspector + CSS playground
+- [x] Phase 6 — Live inspector + CSS playground (done; see Phase 6 verification below)
 - [ ] Phase 7 — JS + network diagnostics
 - [ ] Phase 8 — Responsive + visual regression
 - [ ] Phase 9 — Accessibility + performance
@@ -128,3 +128,15 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Screenshots are returned to the page but not stored (Phase 8). Console and network results are shown, not persisted (Phase 7).
 - One run per user at a time; limits are in-memory (a Redis limiter comes with Phase 10 if the backend is scaled out).
 - A Phase 5 throwaway Appwrite user (browzly-e2e-a-...@example.com) exists again; delete it in Auth, Users when done.
+
+## Phase 6 verification (2026-12-02)
+- Built: inspector session manager (one SSRF-guarded browser page per session, idle/lifetime expiry, serialised operations), `/api/inspector` API, Live Inspector page (preview, click-to-select with outline, DOM tree, box model, grouped and filterable computed styles, responsive viewport presets/custom/rotate) and CSS Playground page (editor, Apply / Ctrl+Enter / live mode, rule count, Before/After, reset, selector insertion, saved experiments in the `css_snippets` table). The SSRF guard was extracted into `guardedContext.js` and is shared with test runs. Details: docs/inspector.md.
+- Backend: lint clean, 102 tests pass (13 new: real-browser inspector tests in Chromium, Firefox and WebKit for DOM, element styles, picking, CSS injection and reset, media-query re-run on resize, ownership, replacement, cap, idle expiry, clean failures, plus route auth/validation). Frontend: lint clean, 97 tests pass (15 new), build OK.
+- Live API run (real Appwrite JWTs for two users, real internet, 19 checks, all pass): 7 SSRF URLs and a public-to-private redirect refused; in all three engines open, DOM tree, element styles, CSS injection changes the computed style (16px to 61px, colour to red) and pixels, viewport resize, pick; injected style hidden from the tree; CSS `url(http://127.0.0.1...)` blocked; second user gets 404 for dom/css/element/pick/viewport/delete of the first user's session and the owner's session survives; malformed ids/bodies and oversized CSS rejected; close releases the session; opening a new session replaces the old.
+- Live UI run (Playwright, about 30 checks, all pass): refused metadata and redirect URLs, preview, DOM tree, selection outline, click-to-pick, filter, 390 and rotated viewports, session carried from Inspector to Playground, Before/After, invalid CSS shows 0 rules, live mode, injected CSS visible in computed styles, experiment saved/reloaded/deleted in Appwrite, Firefox and WebKit sessions (honest labels), end session, no horizontal overflow on both pages at 8 widths x 2 themes, no console errors.
+- Real-world finding: example.com no longer contains an h1, which the tests initially assumed; the tests now use the structure they actually receive.
+
+## Known limitations (Phase 6)
+- The preview is a screenshot, not a streamed live view; no hover/scroll/typing in it. Matched-rule origins are not shown, only computed values. Shadow DOM and cross-origin iframes are not traversed; the DOM tree is capped at 2,500 elements.
+- Sessions are in memory (a backend restart ends them) and the "Before" view exists only at its capture viewport.
+- The Phase 5 throwaway Appwrite users still exist (browzly-e2e-a/b); delete them in Auth, Users when done.

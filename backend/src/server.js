@@ -4,12 +4,13 @@ const logger = require('./config/logger');
 const { createApp } = require('./app');
 const { closeAllBrowsers } = require('./browser/engines');
 
-const server = http.createServer(createApp());
+const app = createApp();
+const server = http.createServer(app);
 server.listen(env.PORT, () => logger.info(`Browzly backend listening on :${env.PORT}`));
 
 function shutdown(signal) {
   logger.info(`${signal} received, shutting down`);
-  server.close(() => closeAllBrowsers().finally(() => process.exit(0)));
+  server.close(() => app.locals.inspector.closeAll().then(() => closeAllBrowsers()).finally(() => process.exit(0)));
   setTimeout(() => process.exit(1), 10000).unref();
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));

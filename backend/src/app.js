@@ -7,13 +7,18 @@ const logger = require('./config/logger')
 const health = require('./routes/health')
 const me = require('./routes/me')
 const { createSessionsRouter } = require('./routes/sessions')
+const { createInspectorRouter } = require('./routes/inspector')
+const { createInspectorManager } = require('./inspector/manager')
 const { createRequireAuth } = require('./middleware/requireAuth')
 const { createRateLimit } = require('./middleware/rateLimit')
 const { verifyToken } = require('./appwrite/verifyToken')
 
 /** `verify` is injectable for tests; production uses real Appwrite JWT verification. */
-function createApp({ verify = verifyToken, sessions = {} } = {}) {
+function createApp({ verify = verifyToken, sessions = {}, inspector } = {}) {
   const app = express()
+  const allowPrivate = env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
+  const inspectorManager = inspector || createInspectorManager({ maxSessions: env.INSPECTOR_MAX_SESSIONS, allowPrivate })
+  app.locals.inspector = inspectorManager
   app.disable('x-powered-by')
   app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false)
   app.use(helmet())
@@ -27,6 +32,7 @@ function createApp({ verify = verifyToken, sessions = {} } = {}) {
   app.use('/api', createRateLimit())
   app.use('/api/me', requireAuth, me)
   app.use('/api/sessions', requireAuth, createSessionsRouter(sessions))
+  app.use('/api/inspector', requireAuth, createInspectorRouter(inspectorManager))
 
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }))
   app.use((err, _req, res, _next) => {

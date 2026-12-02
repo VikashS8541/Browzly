@@ -9,6 +9,7 @@ const schema = z.object({
   APPWRITE_ENDPOINT: z.string().url().optional(),
   APPWRITE_PROJECT_ID: z.string().optional(),
   APPWRITE_API_KEY: z.string().optional(),
+  INSPECTOR_MAX_SESSIONS: z.coerce.number().int().positive().default(2),
   MAX_CONCURRENT_BROWSERS: z.coerce.number().int().positive().default(2),
   REDIS_URL: z.string().optional(),
   // Development only: lets the runner open private/loopback targets (e.g. your own local app). Ignored in production.
