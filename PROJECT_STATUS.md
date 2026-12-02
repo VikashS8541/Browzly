@@ -49,7 +49,10 @@ _Last updated: 2026-12-02_
 | nodemon | BE | Dev server | Keep |
 | eslint, prettier, vitest, supertest | BE | Quality/tests | Keep |
 
-Removal candidates (frontend only; none used by any feature):
+Removed in Phase 1 (done): @vitejs/devtools, @vitejs/devtools-rolldown, @vitejs/devtools-vite, @types/react, @types/react-dom.
+Added in Phase 2 (dev only): jsdom (Vitest DOM env), @testing-library/user-event.
+
+Original removal plan:
 ```
 cd frontend
 npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @types/react @types/react-dom
@@ -57,8 +60,8 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 (Not yet executed — pending your OK because `vite.config.js` references `devtools`.)
 
 ## Roadmap
-- [x] Phase 1 — Audit + foundation (in progress: docs, env templates, backend skeleton done; Playwright browser download running)
-- [ ] Phase 2 — Design system + app shell (glass UI, light/dark, nav, states)
+- [x] Phase 1 — Audit + foundation (done; Chromium/Firefox/WebKit installed and launch-tested)
+- [x] Phase 2 — Design system + app shell (done; see Phase 2 verification below)
 - [ ] Phase 3 — Appwrite + auth (**needs your Appwrite project details**)
 - [ ] Phase 4 — Dashboard + projects
 - [ ] Phase 5 — Browser automation + SSRF-safe URL validation
@@ -72,3 +75,15 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 
 ## Known limitations (so far)
 - Playwright WebKit on Windows is not real Safari; real iOS/Safari testing needs macOS/devices.
+
+## Phase 2 verification (2026-12-02)
+- Real browser: dashboard + deep link + theme toggle verified in the connected Chrome (theme persists across reload, no console errors, backend status "online" via CORS).
+- The connected Chrome ignores window resizing, so responsive checks used the project Playwright (Chromium) at 1920, 1440, 1366, 1024, 768, 430, 390, 375, 320 in light AND dark on /, /testing, /dev/ui: **no horizontal overflow, no console/page errors**, correct theme class. Drawer (<1024px): focus enters drawer, Escape closes, link navigation closes it.
+- Screenshots reviewed by eye at 320, 390 (drawer), 768, 1366 (collapsed rail). Fixed: translucent mobile drawer in light theme; header label on dev route.
+- Frontend: lint clean, 12/12 tests pass, production build OK. Backend: lint clean, 2/2 tests pass.
+- Not covered yet: Firefox/WebKit rendering of the UI (Phase 12 E2E), automated axe accessibility audit (Phase 9 package), real touch devices.
+
+## Known limitations
+- Nav pages for later phases are honest "Not built yet" placeholders (labelled with their phase), not working features.
+- Dashboard "Local test engines" card is static copy, not a live engine probe (live probe comes with Phase 5).
+- Backend status badge is hidden below 640px to save header space.
