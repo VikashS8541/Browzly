@@ -60,7 +60,7 @@ no browser contexts remain after a cancel.
 
 ## Limits and honest notes
 
-- The queue is in memory in one process. Restarting the backend drops queued and running jobs and the client sees a failure. `bullmq` and `ioredis` are installed but intentionally not used: with browsers on the same machine a Redis queue would add moving parts without a second worker to benefit. Running several backend instances would need one (shared queue and a Redis-backed rate limiter and Socket.IO adapter).
+- The queue is in memory in one process. Restarting the backend drops queued and running jobs and the client sees a failure. BullMQ and Redis are deliberately not used (the packages were removed in Phase 12): with browsers on the same machine a Redis queue would add moving parts without a second worker to benefit. Running several backend instances would need one (shared queue and a Redis-backed rate limiter and Socket.IO adapter).
 - Reloading the page during a run loses the live view of that job (it finishes on the server, and its findings are not saved because saving happens in the browser).
 - The per-user rate limits and per-route "active" locks of the old synchronous endpoints are separate from the job queue; a user could run one of each at the same time, still bounded by the shared browser limiter.
 - Job results can contain large screenshots; that is why only the latest two per user are kept.

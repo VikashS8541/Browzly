@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phase 12 — QA, security review and deploy prep (2026-12-03)
+- Security: fixed the frontend `ws` denial-of-service advisory via an override (0 vulnerabilities in both packages); removed unused `bullmq`, `ioredis`, `REDIS_URL` and `@monaco-editor/react`.
+- Added: route-authentication, headers/CORS/body-limit and production-mode tests; SSRF matrix over every URL entry point; cross-browser UI check with axe (Chromium, Firefox, WebKit; gated by RUN_E2E=1).
+- Fixed (found by running Browzly's own axe check on its UI): light-theme contrast of success/warning colours and sidebar group labels, and the account link's accessible name.
+- Added: backend Dockerfile and .dockerignore, frontend/vercel.json (SPA rewrite, security headers, CSP), GitHub Actions CI, docs/deployment.md, docs/security.md, docs/qa.md. Removed the empty infrastructure folder.
+
 ### Phase 11 — Reports and runner adapters (2026-12-03)
 - Added: Reports page (preview from saved findings, PDF and JSON download, saved copies in Appwrite Storage with download and delete), PDF export through `POST /api/reports/pdf` (strict validation, escaped HTML, no script or network while rendering, rate limit and per-user lock), "Create a report" link on session findings.
 - Added: runner adapter registry and `GET /api/runners`, optional `runner` on `POST /api/jobs`, Test runners card in Settings; the local Playwright runner is the only adapter (free, no external service).

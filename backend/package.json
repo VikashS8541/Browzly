@@ -17,12 +17,10 @@
   "type": "commonjs",
   "dependencies": {
     "axe-core": "^4.14.1",
-    "bullmq": "^6.7.10",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
-    "ioredis": "^6.1.1",
     "ipaddr.js": "^2.5.0",
     "node-appwrite": "^32.6.0",
     "p-limit": "^7.3.3",
@@ -42,5 +40,8 @@
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }

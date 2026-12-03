@@ -5,13 +5,13 @@ _Last updated: 2026-12-02_
 ## Environment (audited)
 - Node v24.16.0, npm 11.13.0, git 2.54, Windows 11
 - Frontend: React 19.3, Vite 8.4, **Tailwind CSS 3.4 (PostCSS)**, Appwrite SDK 29.5
-- Backend: Express 5.3, Playwright 1.65.2, node-appwrite 32.6, Socket.IO 4.8, BullMQ 6.7 / ioredis
+- Backend: Express 5.3, Playwright 1.65.2, node-appwrite 32.6, Socket.IO 4.8 (BullMQ/ioredis removed in Phase 12)
 - Playwright browsers: Chromium / Firefox / WebKit download started (see Phase 1 notes)
 
 ## Audit findings
 1. **Tailwind v3 is installed, not v4.** `@tailwindcss/vite` is not installed. Staying on v3 (it works, has class-based dark mode via `tailwind.config.js`); no migration needed.
 2. Frontend has only the Vite starter (`Hello world`). Backend had no source files; a skeleton (Express + Helmet + CORS + pino + env validation + `/api/health`) was added in Phase 1.
-3. `socket.io`, `socket.io-client`, `bullmq`, `ioredis` were installed but not in the prompt's audit list. They are required (real-time + queue mode) — keep.
+3. `socket.io`, `socket.io-client`, `bullmq`, `ioredis` were installed but not in the prompt's audit list. Update (Phase 12): `socket.io` and `socket.io-client` are used; `bullmq` and `ioredis` were never used and were removed.
 4. Missing packages needed by planned features (NOT installed yet; will be added in the phase that uses them):
    - Backend: `axe-core` or `@axe-core/playwright` (Phase 9), `pixelmatch` + `pngjs` (Phase 8), a PDF generator, e.g. Playwright's own `page.pdf()` (no new dependency needed — preferred).
    - Frontend: none known yet.
@@ -28,7 +28,7 @@ _Last updated: 2026-12-02_
 | appwrite | FE | Auth + user-facing data | Keep |
 | lucide-react | FE | Icons | Keep |
 | tailwindcss, postcss, autoprefixer | FE | Styling (v3) | Keep (`@tailwindcss/vite` not needed with v3) |
-| @monaco-editor/react | FE | CSS Playground | Keep |
+| @monaco-editor/react | FE | (was planned for CSS Playground; never used) | Removed in Phase 12 |
 | react-resizable-panels | FE | Resizable inspector | Keep |
 | recharts | FE | Dashboard charts | Keep |
 | react-hook-form, @hookform/resolvers, zod | FE | Forms + validation | Keep |
@@ -45,7 +45,7 @@ _Last updated: 2026-12-02_
 | rate-limiter-flexible | BE | Rate limiting | Keep |
 | p-limit | BE | Browser concurrency | Keep |
 | socket.io | BE | Real-time events | Keep |
-| bullmq, ioredis | BE | Optional queue mode (Phase 10) | Keep |
+| bullmq, ioredis | BE | (planned queue mode; not built) | Removed in Phase 12 |
 | nodemon | BE | Dev server | Keep |
 | eslint, prettier, vitest, supertest | BE | Quality/tests | Keep |
 
@@ -71,7 +71,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 9 — Accessibility + performance (done; see Phase 9 verification below)
 - [x] Phase 10 — Socket.IO progress, cancellation, queue (done; see Phase 10 verification below)
 - [x] Phase 11 — Reports, runner/provider adapters (done; see Phase 11 verification below)
-- [ ] Phase 12 — QA, security review, deploy prep
+- [x] Phase 12 — QA, security review, deploy prep (done; see Phase 12 verification below)
 
 ## Known limitations (so far)
 - Playwright WebKit on Windows is not real Safari; real iOS/Safari testing needs macOS/devices.
@@ -153,6 +153,21 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Masking handles URL query strings only; console text can still contain sensitive content. Response bodies are not captured.
 - Timings are measured on the Browzly server, not on your device or network.
 - The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.
+
+## Phase 12 verification (2026-12-03)
+- Security review (details and evidence: docs/security.md): frontend `ws` high-severity advisory fixed with an override (no breaking downgrade), both packages now report 0 vulnerabilities; unused `bullmq`, `ioredis`, `REDIS_URL` and `@monaco-editor/react` removed; new committed tests for route authentication across every mounted route, headers/CORS/body limits, a production-mode child process (ignores `ALLOW_PRIVATE_TARGETS`, HSTS, CORS) and an SSRF matrix (22 hostile URLs x 8 entry points, none reached a browser).
+- QA (docs/qa.md): committed cross-browser UI check (Chromium, Firefox, WebKit; every page; console errors; overflow at 8 widths x 2 themes; axe on every page in both themes). Dogfooding axe found real problems in Browzly's own UI (light-theme contrast of the success/warning colours and sidebar labels, an account link whose accessible name did not contain its visible text); all fixed.
+- Deploy prep (docs/deployment.md): backend Dockerfile (Playwright image 1.65.2, non-root, healthcheck), .dockerignore, frontend/vercel.json (SPA rewrite, security headers, CSP with the theme script allowed by hash and a test that keeps the hash in step), GitHub Actions CI (lint, tests, build, audit), updated env templates, removed the empty infrastructure folder.
+- Final regression: backend lint clean and 216 tests pass (14 live tests skipped by default, run separately: 7 of 7 live Appwrite tests pass, cross-browser UI check passes); frontend lint clean, 151 tests pass, build OK; `npm audit` 0 vulnerabilities in both.
+
+## Known limitations (Phase 12 and overall)
+- The Dockerfile, vercel.json and CI workflow were written to the vendors' documented formats but not executed here (no Docker, no hosting account, no push to Actions yet). Expect small fixes on the first real deploy.
+- Single backend process: the job queue, rate limits and inspector sessions are in memory; a restart drops running jobs; scaling out needs a shared queue, limiter and Socket.IO adapter.
+- Only the local Playwright runner exists; no remote or paid provider is connected. WebKit is not Safari, Firefox is Playwright's build, no real devices.
+- DNS rebinding is narrowed (resolve and re-check on every request) but there is no pinned resolver.
+- The `ws` override in both package.json files can be removed once `socket.io-client` ships a patched dependency.
+- Main bundle about 580 kB (168 kB compressed); Vite prints a size warning.
+- Your actions before going live: delete the throwaway users browzly-e2e-a, -b, -c in Appwrite; disable unused Auth methods; add the Web platform hostnames; set CORS_ORIGINS and the CSP backend host.
 
 ## Phase 11 verification (2026-12-03)
 - Built: report builder (from saved sessions and findings), PDF export (`POST /api/reports/pdf`, Playwright `page.pdf()`, no new dependency), JSON export, Reports page with preview, saved reports in Appwrite Storage (download, delete), "Create a report" link on the findings page; runner adapter registry (`GET /api/runners`, optional `runner` on jobs) with the free local Playwright adapter; Test runners card in Settings. Details: docs/reports-runners.md.

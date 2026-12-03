@@ -30,13 +30,13 @@ export function UserMenu() {
       <Link
         to="/settings"
         title={`${label} — account settings`}
-        aria-label={`Account settings for ${label}`}
         className="flex h-10 items-center gap-2 rounded-xl px-1.5 transition hover:bg-line/15 sm:pr-3"
       >
         <span aria-hidden className="brand-gradient grid h-8 w-8 place-items-center rounded-lg text-sm font-semibold text-white">
           {label.charAt(0).toUpperCase()}
         </span>
-        <span className="hidden max-w-[160px] truncate text-sm font-medium md:block">{label}</span>
+        <span className="sr-only max-w-[160px] truncate text-sm font-medium md:not-sr-only md:block">{label}</span>
+        <span className="sr-only">, account settings</span>
       </Link>
       <Button variant="ghost" size="icon" onClick={logout} loading={busy} aria-label="Sign out" title="Sign out">
         {!busy && <LogOut aria-hidden className="h-5 w-5" />}

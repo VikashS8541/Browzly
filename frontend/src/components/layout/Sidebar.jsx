@@ -56,7 +56,7 @@ export function Sidebar({ variant = 'rail', collapsed = false, onToggle, onClose
             {isCollapsed ? (
               <div aria-hidden className="mx-3 mb-2 border-t border-line/20" />
             ) : (
-              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted/80">{group.label}</p>
+              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">{group.label}</p>
             )}
             <ul className="space-y-0.5">
               {group.items.map((item) => (

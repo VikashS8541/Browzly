@@ -12,7 +12,6 @@ const schema = z.object({
   INSPECTOR_MAX_SESSIONS: z.coerce.number().int().positive().default(2),
   MAX_CONCURRENT_BROWSERS: z.coerce.number().int().positive().default(2),
   JOB_QUEUE_MAX: z.coerce.number().int().min(0).max(100).default(10),
-  REDIS_URL: z.string().optional(),
   // Development only: lets the runner open private/loopback targets (e.g. your own local app). Ignored in production.
   ALLOW_PRIVATE_TARGETS: z.enum(['true','false']).default('false').transform((v) => v === 'true'),
 });

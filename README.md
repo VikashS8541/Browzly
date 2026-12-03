@@ -48,6 +48,10 @@ cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
 
 Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.
 
+## Deployment, security and QA (Phase 12)
+
+How to deploy the frontend and backend: [docs/deployment.md](docs/deployment.md). Security review, residual risks and the dependency audit: [docs/security.md](docs/security.md). How to run every check, including the cross-browser UI check: [docs/qa.md](docs/qa.md).
+
 ## Reports and runners (Phase 11)
 
 Export a saved test run's findings as a PDF or JSON report, keep copies in your account, and see which test runners are available. See [docs/reports-runners.md](docs/reports-runners.md).

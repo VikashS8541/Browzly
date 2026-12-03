@@ -49,3 +49,23 @@ The `files` bucket is missing its `create` permission for signed-in users (bucke
 
 **A saved screenshot cannot be downloaded**
 The app downloads files with your Appwrite JWT. If it says the screenshot no longer exists, the file was deleted in Appwrite; delete the baseline or comparison in Browzly to clean up its row.
+
+## Deployment
+
+**Sign-in works locally but fails on the deployed site with a CORS or "invalid origin" error**
+Add the site's hostname as a Web platform in the Appwrite console (Overview, Platforms), and set `CORS_ORIGINS` on the backend to the exact frontend origin.
+
+**The page is blank or the console shows "Refused to ..." (Content Security Policy)**
+`frontend/vercel.json` still has the placeholder `YOUR-BACKEND-HOST`, or your Appwrite or API host is missing from `connect-src`. Add only the exact host named in the console message. If you edit the inline script in `index.html`, update its hash in the policy (the test `deployConfig.test.js` tells you).
+
+**Live progress never shows, only slow polling**
+The reverse proxy is not forwarding WebSocket upgrades for `/socket.io/`.
+
+**Tests against private addresses are refused in production**
+By design: `ALLOW_PRIVATE_TARGETS` is ignored when `NODE_ENV=production`.
+
+**Chromium crashes or hangs in the container**
+Run it with `--init --ipc=host` (or a larger `--shm-size`) and enough memory for `MAX_CONCURRENT_BROWSERS`.
+
+**`npm audit` mentions `ws`**
+Both package.json files pin `ws` with an `overrides` entry; do not use `npm audit fix --force` (it downgrades socket.io-client).
