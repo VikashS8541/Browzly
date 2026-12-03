@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
@@ -32,7 +32,10 @@ export default function SessionDetailPage() {
   return (
     <>
       <PageHeader title="Session findings" description="Problems detected during this saved test run." />
-      <Link to="/history" className="mb-4 inline-flex items-center gap-1.5 text-sm text-accent hover:underline"><ArrowLeft aria-hidden className="h-4 w-4" /> Back to Test history</Link>
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Link to="/history" className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"><ArrowLeft aria-hidden className="h-4 w-4" /> Back to Test history</Link>
+        <Link to={`/reports?session=${id}`} className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"><FileText aria-hidden className="h-4 w-4" /> Create a report</Link>
+      </div>
       {q.isPending ? <Skeleton className="h-40 rounded-2xl" /> : q.isError ? <ErrorState title="Could not load findings" message={q.error.message} onRetry={q.refetch} /> : q.data.length === 0 ? (
         <EmptyState title="No findings saved for this session" description="Either the run found no problems, or it was recorded before diagnostics existed." />
       ) : (

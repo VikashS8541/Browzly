@@ -70,7 +70,7 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - [x] Phase 8 — Responsive + visual regression (done; see Phase 8 verification below)
 - [x] Phase 9 — Accessibility + performance (done; see Phase 9 verification below)
 - [x] Phase 10 — Socket.IO progress, cancellation, queue (done; see Phase 10 verification below)
-- [ ] Phase 11 — Reports, runner/provider adapters
+- [x] Phase 11 — Reports, runner/provider adapters (done; see Phase 11 verification below)
 - [ ] Phase 12 — QA, security review, deploy prep
 
 ## Known limitations (so far)
@@ -153,6 +153,20 @@ npm uninstall @vitejs/devtools @vitejs/devtools-rolldown @vitejs/devtools-vite @
 - Masking handles URL query strings only; console text can still contain sensitive content. Response bodies are not captured.
 - Timings are measured on the Browzly server, not on your device or network.
 - The Phase 5 throwaway Appwrite users (browzly-e2e-a/b) still exist; delete them in Auth, Users when done.
+
+## Phase 11 verification (2026-12-03)
+- Built: report builder (from saved sessions and findings), PDF export (`POST /api/reports/pdf`, Playwright `page.pdf()`, no new dependency), JSON export, Reports page with preview, saved reports in Appwrite Storage (download, delete), "Create a report" link on the findings page; runner adapter registry (`GET /api/runners`, optional `runner` on jobs) with the free local Playwright adapter; Test runners card in Settings. Details: docs/reports-runners.md.
+- Bugs found by live runs and fixed: PDF table columns broke words mid-word ("WARNING", "chromium") and counts were not right-aligned; the Reports page kept a stale empty session list after a new run (its query is now under the shared `history` key, with a regression test); the route returned raw render errors outside production (now a generic message, details only in the server log).
+- Backend: lint clean, 174 tests pass (12 new: strict schema, HTML escaping, route auth/validation/lock/error hiding, real PDF render that is multi-page, runs no script and makes zero network requests, registry validation and measured availability, a second adapter through the jobs route, unknown and unavailable runners, SSRF checked first). Frontend: lint clean, 148 tests pass (11 new), build OK.
+- Live API run (real JWT, real internet, 16 checks, all pass): runners need auth and list the local runner with real engine versions; unknown runner refused; a job through the local adapter ran a real page; PDF needs auth; invalid data, unknown keys, 501 findings and a 1.2 MB body refused; real PDFs (12 findings: 2 pages, 1.4 s; 500 findings: 31 pages, 1.6 s); hostile markup in every field still renders as text; one report at a time per user (429); another user is not blocked.
+- Live UI run (Playwright, 26 checks, all pass): empty states with no placeholder, a real scan saved real findings, the findings page links to a report with the session preselected and the preview count equal to the saved findings, PDF and JSON downloads (JSON has no account data and carries real axe details), two copies stored and a saved PDF downloads back byte-identical, deleting a report removes its row and file, "keep a copy" off stores nothing, Settings runner card shows the three real engine versions, no horizontal overflow on Reports and Settings at 8 widths in both themes, deleting a session removes its reports and files, no console errors.
+
+## Known limitations (Phase 11)
+- Only the local Playwright runner exists. No remote or paid provider is connected (that needs your decision); the interface and a tested second adapter are in place. The browser UI does not offer a runner choice yet because there is only one.
+- Reports are per session and built from saved findings, so they contain no screenshots or network logs (not stored) and no multi-session comparison. The PDF layout is fixed (A4); there is no branding option.
+- PDF rendering shares the backend's Chromium: at most 2 at a time, one per user.
+- The PDF was checked through its page count and the same HTML in print layout (no PDF rasteriser is installed here), not page by page as images.
+- The Appwrite throwaway users browzly-e2e-a, -b and -c still exist; delete them in Auth, Users when done.
 
 ## Phase 10 verification (2026-12-03)
 - Built: in-process job queue (create, list, result and cancel endpoints under /api/jobs), Socket.IO live updates with JWT-authenticated sockets, real per-engine/per-viewport progress from all three runners, queue positions, server-side cancellation; every test page now runs through jobs and shows a progress panel with Cancel. Details: docs/queue-realtime.md.

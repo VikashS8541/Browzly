@@ -49,9 +49,8 @@ export const navGroups = [
     items: [
       { path: '/history', label: 'Test History', icon: History,
         description: 'Reopen earlier test sessions and their results.' },
-      { path: '/reports', label: 'Reports', icon: FileText, phase: 11,
-        description: 'Export findings as PDF or JSON.',
-        empty: 'Report generation is built in Phase 11.' },
+      { path: '/reports', label: 'Reports', icon: FileText,
+        description: 'Export findings as PDF or JSON.' },
     ],
   },
   {

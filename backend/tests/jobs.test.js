@@ -21,6 +21,7 @@ const verify = async (t) => {
 }
 const pub = async () => [{ address: '93.184.216.34', family: 4 }]
 const auth = (t) => ({ Authorization: `Bearer ${t}` })
+const probe = async () => ({ engines: [{ id: 'chromium', label: 'Chromium', available: true, version: '1' }] })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const until = async (fn, ms = 5000) => {
   const end = Date.now() + ms
@@ -147,7 +148,7 @@ describe('jobs routes', () => {
   const body = (over = {}) => ({ type: 'audit', params: { url: 'https://a.test/', engines: ['chromium'], viewport: { width: 1024, height: 768 }, checks: ['accessibility'], ...over } })
   const make = (runners) => {
     const manager = createJobManager({ maxRunning: 1, maxQueued: 2 })
-    return { manager, app: createApp({ verify, jobs: { manager, runners, lookup: pub } }) }
+    return { manager, app: createApp({ verify, jobs: { manager, runners: { ...runners, probe }, lookup: pub } }) }
   }
 
   it('requires authentication', async () => {
@@ -204,7 +205,7 @@ describe('jobs routes', () => {
 describe('realtime', () => {
   async function start() {
     const manager = createJobManager({ maxRunning: 2 })
-    const app = createApp({ verify, jobs: { manager, runners: { audit: async (o) => { o.onProgress({ done: 1, total: 2, message: 'half' }); return {} } }, lookup: pub } })
+    const app = createApp({ verify, jobs: { manager, runners: { probe, audit: async (o) => { o.onProgress({ done: 1, total: 2, message: 'half' }); return {} } }, lookup: pub } })
     const server = http.createServer(app)
     const rt = attachRealtime(server, { manager, verify, origins: ['http://localhost:5173'], maxPerUser: 2 })
     await new Promise((r) => server.listen(0, '127.0.0.1', r))

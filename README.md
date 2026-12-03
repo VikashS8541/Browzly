@@ -48,6 +48,10 @@ cd backend && npm run appwrite:setup      # creates tables + bucket (idempotent)
 
 Secrets live only in `backend/.env` (git-ignored). The frontend `.env` holds public values only.
 
+## Reports and runners (Phase 11)
+
+Export a saved test run's findings as a PDF or JSON report, keep copies in your account, and see which test runners are available. See [docs/reports-runners.md](docs/reports-runners.md).
+
 ## Job queue and live progress (Phase 10)
 
 Tests are queued on the server, report real progress over Socket.IO and can be cancelled. See [docs/queue-realtime.md](docs/queue-realtime.md).

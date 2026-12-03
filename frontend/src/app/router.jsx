@@ -8,7 +8,7 @@ import { navItems } from './navigation'
 import {
   DashboardPage, FeaturePage, ForgotPasswordPage, HistoryPage, LoginPage, NotFoundPage, ProjectDetailPage,
   ProjectsPage, RegisterPage, ResetPasswordPage, SettingsPage, TestingPage, UiKitPage, InspectorPage, PlaygroundPage,
-  JavaScriptPage, NetworkPage, SessionDetailPage, ResponsivePage, VisualPage, AccessibilityPage, PerformancePage,
+  JavaScriptPage, NetworkPage, SessionDetailPage, ResponsivePage, VisualPage, AccessibilityPage, PerformancePage, ReportsPage,
 } from './lazyPages'
 
 // Items still carrying a `phase` are not built yet and render the honest placeholder.
@@ -59,6 +59,7 @@ export const router = createBrowserRouter([
           { path: '/network', element: lazy(<NetworkPage />) },
           { path: '/history', element: <HistoryPage /> },
           { path: '/history/:id', element: lazy(<SessionDetailPage />) },
+          { path: '/reports', element: lazy(<ReportsPage />) },
           { path: '/settings', element: <SettingsPage /> },
           ...featureRoutes,
           ...(import.meta.env.DEV ? [{ path: '/dev/ui', element: <UiKitPage /> }] : []),

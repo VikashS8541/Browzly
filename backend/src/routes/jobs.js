@@ -8,9 +8,9 @@ const { JobError } = require('../jobs/manager')
 const allowPrivate = () => env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
 
 /** Queue, inspect, fetch and cancel test jobs. Every job belongs to its creator; other users get a 404. */
-function createJobsRouter({ manager, runners, lookup } = {}) {
+function createJobsRouter({ manager, registry, lookup } = {}) {
   const router = Router()
-  const types = createJobTypes({ runners, lookup })
+  const types = createJobTypes({ lookup })
   const byUser = (req) => req.user?.id || req.ip
   const createLimit = createRateLimit({ points: 12, durationSec: 60, key: byUser })
 
@@ -19,6 +19,9 @@ function createJobsRouter({ manager, runners, lookup } = {}) {
     if (!def) return res.status(400).json({ error: 'Unknown job type' })
     const parsed = def.schema.safeParse(req.body.params)
     if (!parsed.success) return res.status(400).json({ error: 'Invalid request: check the URL, engines and options' })
+    const runnerId = req.body.runner === undefined ? registry.defaultId : req.body.runner
+    const adapter = typeof runnerId === 'string' ? registry.get(runnerId) : null
+    if (!adapter) return res.status(400).json({ error: 'Unknown runner' })
     const params = parsed.data
     const problem = def.validate?.(params)
     if (problem) return res.status(400).json({ error: problem })
@@ -33,8 +36,10 @@ function createJobsRouter({ manager, runners, lookup } = {}) {
       Promise.resolve(createLimit(req, res, () => resolve(true))).then(() => resolve(false))
     })
     if (!allowed || res.headersSent) return
+    const status = await Promise.race([adapter.available(), new Promise((resolve) => setTimeout(() => resolve({ ok: false }), 8000))]).catch(() => ({ ok: false }))
+    if (!status.ok) return res.status(503).json({ error: 'The selected runner is not available right now.', code: 'runner_unavailable' })
     try {
-      const job = manager.submit({ userId: byUser(req), type: req.body.type, url, total: def.total(params), execute: (ctx) => def.execute(params, ctx) })
+      const job = manager.submit({ userId: byUser(req), type: req.body.type, runner: adapter.id, url, total: def.total(params), execute: (ctx) => def.execute(params, ctx, adapter) })
       res.status(202).json({ job })
     } catch (err) {
       if (err instanceof JobError) return res.status(err.status).json({ error: err.message, code: err.code })

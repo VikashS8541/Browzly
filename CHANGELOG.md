@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Phase 11 — Reports and runner adapters (2026-12-03)
+- Added: Reports page (preview from saved findings, PDF and JSON download, saved copies in Appwrite Storage with download and delete), PDF export through `POST /api/reports/pdf` (strict validation, escaped HTML, no script or network while rendering, rate limit and per-user lock), "Create a report" link on session findings.
+- Added: runner adapter registry and `GET /api/runners`, optional `runner` on `POST /api/jobs`, Test runners card in Settings; the local Playwright runner is the only adapter (free, no external service).
+- Fixed: stale empty session list on the Reports page after a new run; PDF table wrapping.
+- Changed: the Reports navigation entry is no longer a placeholder.
+- Added: docs/reports-runners.md.
+
 ### Phase 10 — Job queue, live progress and cancellation (2026-12-03)
 - Added: job queue API (/api/jobs), FIFO queue with per-user and global limits, Socket.IO live updates (JWT-authenticated, per-user rooms), real progress from the runners, server-side cancellation, progress panel with queue position and Cancel on every test page.
 - Fixed: cancelling a running responsive/audit/run job could leave browser contexts open and keep loading pages (memory growth); runners now stop starting work and close late contexts after a cancel.

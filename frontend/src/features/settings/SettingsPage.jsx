@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
 import { LogOut, Moon, Sun } from 'lucide-react'
+import { Badge } from '../../components/ui/Badge'
+import { Skeleton } from '../../components/ui/Skeleton'
+import { fetchRunners } from './runnersApi'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { Input } from '../../components/ui/Input'
@@ -71,6 +75,36 @@ function PasswordCard() {
   )
 }
 
+function RunnersCard() {
+  const q = useQuery({ queryKey: ['runners'], queryFn: fetchRunners, staleTime: 60 * 1000, retry: 1 })
+  return (
+    <Card>
+      <CardHeader title="Test runners" description="Where Browzly runs your tests. Availability is measured when you open this page." />
+      <div className="space-y-3 p-5">
+        {q.isPending ? <Skeleton className="h-16 rounded-xl" /> : q.isError ? (
+          <p role="alert" className="text-sm text-danger">Cannot load runners: {q.error.message}</p>
+        ) : q.data.runners.map((r) => (
+          <div key={r.id} aria-label={`Runner ${r.label}`} className="rounded-xl border border-line/20 p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{r.label}</span>
+              <Badge tone={r.available ? 'success' : 'danger'}>{r.available ? 'Available' : 'Unavailable'}</Badge>
+              <Badge>{r.kind}</Badge>
+              {r.default && <Badge tone="accent">Default</Badge>}
+            </div>
+            {r.description && <p className="mt-1 text-muted">{r.description}</p>}
+            {r.detail && <p className="mt-1 text-xs text-muted">{r.detail}</p>}
+            {r.engines.length > 0 && (
+              <ul className="mt-2 space-y-0.5 text-xs text-muted">
+                {r.engines.map((e) => <li key={e.id}>{e.label}: {e.available ? `ready${e.version ? ` (version ${e.version})` : ''}` : 'not installed'}</li>)}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
 function AppearanceCard() {
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
@@ -134,6 +168,7 @@ export default function SettingsPage() {
         <ProfileCard />
         <PasswordCard />
         <AppearanceCard />
+        <RunnersCard />
         <SessionCard />
       </div>
     </>

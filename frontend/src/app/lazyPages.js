@@ -22,3 +22,4 @@ export const ResponsivePage = lazy(() => import('../features/responsive/Responsi
 export const VisualPage = lazy(() => import('../features/visual/VisualPage'))
 export const AccessibilityPage = lazy(() => import('../features/audit/AccessibilityPage'))
 export const PerformancePage = lazy(() => import('../features/audit/PerformancePage'))
+export const ReportsPage = lazy(() => import('../features/reports/ReportsPage'))

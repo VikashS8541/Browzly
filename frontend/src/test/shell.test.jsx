@@ -73,9 +73,10 @@ describe('application shell', () => {
   })
 
   it('shows the planned-feature state instead of fake data', async () => {
-    renderAt('/reports')
+    // every roadmap feature is built now, so the placeholder component is exercised directly
+    render(<FeaturePage item={{ label: 'Future feature', description: 'Later.', phase: 99, empty: 'Not built yet.' }} />)
     expect(await screen.findByText('Not built yet')).toBeInTheDocument()
-    expect(screen.getByText(/Planned · Phase 11/)).toBeInTheDocument()
+    expect(screen.getByText(/Planned · Phase 99/)).toBeInTheDocument()
   })
 
   it('toggles and persists the theme', async () => {

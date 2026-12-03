@@ -27,6 +27,7 @@ function createJobManager({ maxRunning = 2, maxQueued = 10, resultTtlMs = 10 * 6
   const view = (j) => ({
     id: j.id,
     type: j.type,
+    runner: j.runner,
     url: j.url,
     status: j.status,
     createdAt: j.createdAt,
@@ -111,11 +112,11 @@ function createJobManager({ maxRunning = 2, maxQueued = 10, resultTtlMs = 10 * 6
     }
   }
 
-  function submit({ userId, type, url, total, execute }) {
+  function submit({ userId, type, runner = 'local', url, total, execute }) {
     if (activeByUser.has(userId)) throw new JobError(429, 'You already have a test in progress. Wait for it to finish or cancel it.', 'job_active')
     if (running >= maxRunning && queue.length >= maxQueued) throw new JobError(503, 'The test queue is full. Try again in a moment.', 'queue_full')
     const job = {
-      id: crypto.randomUUID(), userId, type, url, status: 'queued', createdAt: new Date().toISOString(),
+      id: crypto.randomUUID(), userId, type, runner, url, status: 'queued', createdAt: new Date().toISOString(),
       startedAt: null, finishedAt: null, progress: { done: 0, total: Math.max(1, total || 1), message: 'Waiting for a free browser' },
       error: null, result: null, execute, ac: new AbortController(), cancelRequested: false,
     }
