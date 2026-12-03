@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### QA fixes (2026-12-03)
+- Fixed: lazy-loaded images, icons and scroll-reveal sections appeared as blank boxes in full-page screenshots (Browser Testing, Responsive, and so Visual Comparison), because the page was never scrolled. Before a full-page capture (including every Live Inspector preview, refresh and viewport change) the page is now scrolled through once in steps (bounded: at most 5 s of scrolling and 2.5 s waiting for images, never past the tallest capturable height) and returned to the top. Viewport-only captures and accessibility/performance scans are unchanged.
+- Added: delete a test session from Test history (confirmation first; also removes its findings, screenshots, comparisons and saved reports with their files). Other session lists stay read-only.
+- Fixed: the project "Test" button now applies the project's saved browser configuration (browsers and viewport); the Testing page has a "Saved configuration" selector when the chosen project has any.
+- Fixed: 1440 x 900 and 1366 x 768 were listed twice in the viewport dropdowns; every size now appears once (Desktop: 1920x1080, 1680x1050, 1280x720; Laptop: 1536x864, 1440x900, 1366x768).
+
 ### Post-Phase-12 cleanup (2026-12-03)
 - Removed: unused packages `react-resizable-panels` and frontend `prettier` (no import, script or config); the stale Vite template text in frontend/README.md was replaced with a short pointer.
 - Changed (no behaviour change): the socket client is loaded on demand (first-load JavaScript 566 kB to 526 kB); the duplicated per-user key, rate-limit gate and private-target switch in the backend routes now live in one place each (middleware/rateLimit.js, security/allowPrivate.js).

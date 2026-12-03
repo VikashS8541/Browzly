@@ -27,7 +27,7 @@ vi.mock('../features/projects/projectsApi', async (orig) => ({
   createBrowserConfig: vi.fn(),
   deleteBrowserConfig: vi.fn(),
 }))
-vi.mock('../features/history/sessionsApi', async (orig) => ({ ...(await orig()), listSessions: vi.fn() }))
+vi.mock('../features/history/sessionsApi', async (orig) => ({ ...(await orig()), listSessions: vi.fn(), deleteSession: vi.fn() }))
 
 const project = (over = {}) => ({
   $id: 'p1', name: 'Shop', description: 'Storefront', status: 'active', websiteCount: 2,
@@ -279,5 +279,63 @@ describe('test history', () => {
     await waitFor(() => expect(sessionsApi.listSessions).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', userId: 'u1' })))
     await user.selectOptions(screen.getByLabelText('Filter by project'), 'p1')
     await waitFor(() => expect(sessionsApi.listSessions).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: 'p1' })))
+  })
+})
+
+describe('deleting a test session from history', () => {
+  const row = { $id: 's1', url: 'https://example.com', projectId: 'p1', status: 'completed', browsers: ['chromium'], $createdAt: '2026-12-02T10:00:00Z' }
+
+  it('asks for confirmation, deletes the session with its data, refreshes the list and says so', async () => {
+    sessionsApi.listSessions.mockResolvedValueOnce({ rows: [row], total: 1 }).mockResolvedValue({ rows: [], total: 0 })
+    sessionsApi.deleteSession.mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderRoutes('/history')
+    await user.click((await screen.findAllByRole('button', { name: 'Delete test session for https://example.com' }))[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent(/screenshots, comparisons and saved reports are deleted too/)
+    expect(sessionsApi.deleteSession).not.toHaveBeenCalled() // nothing happens before confirming
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(sessionsApi.deleteSession).toHaveBeenCalledWith('s1'))
+    expect(await screen.findByText('Test session deleted')).toBeInTheDocument()
+    expect(await screen.findByText('No test sessions yet')).toBeInTheDocument()
+  })
+
+  it('Cancel keeps the session', async () => {
+    sessionsApi.listSessions.mockResolvedValue({ rows: [row], total: 1 })
+    const user = userEvent.setup()
+    renderRoutes('/history')
+    await user.click((await screen.findAllByRole('button', { name: /Delete test session for/ }))[0])
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(sessionsApi.deleteSession).not.toHaveBeenCalled()
+    expect(screen.getAllByText('https://example.com').length).toBeGreaterThan(0)
+  })
+
+  it('a failed delete is reported and the session stays listed', async () => {
+    sessionsApi.listSessions.mockResolvedValue({ rows: [row], total: 1 })
+    sessionsApi.deleteSession.mockRejectedValue(new Error('Appwrite said no'))
+    const user = userEvent.setup()
+    renderRoutes('/history')
+    await user.click((await screen.findAllByRole('button', { name: /Delete test session for/ }))[0])
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Appwrite said no')).toBeInTheDocument()
+    expect(screen.getAllByText('https://example.com').length).toBeGreaterThan(0)
+  })
+
+  it('other lists of sessions (dashboard, project page) show no delete button', async () => {
+    sessionsApi.listSessions.mockResolvedValue({ rows: [row], total: 1 })
+    renderRoutes('/projects/p1')
+    expect((await screen.findAllByText('https://example.com')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Delete test session for/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('project Test button and saved configurations', () => {
+  it('passes the project\'s saved configuration to the Testing page', async () => {
+    api.listWebsites.mockResolvedValue([{ $id: 'w1', url: 'https://example.com/', label: '' }])
+    api.listBrowserConfigs.mockResolvedValue([{ $id: 'c1', name: 'All engines', config: JSON.stringify({ browsers: ['chromium', 'firefox', 'webkit'], viewport: { width: 1366, height: 768 } }) }])
+    renderRoutes('/projects/p1')
+    const link = await screen.findByRole('link', { name: /Test/ })
+    await waitFor(() => expect(link.getAttribute('href')).toContain('&config=c1'))
+    expect(link).toHaveAttribute('href', '/testing?url=https%3A%2F%2Fexample.com%2F&project=p1&config=c1')
   })
 })

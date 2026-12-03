@@ -2,6 +2,7 @@ const os = require('node:os')
 const pLimitModule = require('p-limit')
 const { LABELS } = require('./engines')
 const { createGuardedContext, NAV_TIMEOUT_MS } = require('./guardedContext')
+const { loadLazyContent } = require('./lazyContent')
 const { getLimiter, releaseContext, describeFailure, BusyError, MAX_QUEUED } = require('./runner')
 const { layoutProbe, deriveLayoutIssues } = require('./layoutChecks')
 const { getProfile } = require('./devices')
@@ -63,6 +64,7 @@ async function captureViewport({ url, engine, vp, fullPage, observeMs, allowPriv
     const response = await page.goto(safeUrl, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS })
     await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})
     if (observeMs > 0) await page.waitForTimeout(Math.min(observeMs, 5000))
+    if (fullPage) await loadLazyContent(page, { maxHeight: MAX_FULLPAGE_HEIGHT }) // lazy images and scroll reveals must be loaded before a full-page capture
     const probe = await page.evaluate(layoutProbe)
     const useFull = Boolean(fullPage) && probe.scrollHeight > vp.height && probe.scrollHeight <= MAX_FULLPAGE_HEIGHT
     if (fullPage && probe.scrollHeight > MAX_FULLPAGE_HEIGHT) notes.push(`Page is taller than ${MAX_FULLPAGE_HEIGHT}px, so only the visible viewport was captured.`)

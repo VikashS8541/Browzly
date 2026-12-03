@@ -2,6 +2,7 @@ const crypto = require('node:crypto')
 const { createGuardedContext, NAV_TIMEOUT_MS } = require('../browser/guardedContext')
 const { closeBrowser, LABELS } = require('../browser/engines')
 const { assertSafeUrl } = require('../security/urlGuard')
+const { loadLazyContent } = require('../browser/lazyContent')
 const { callInPage } = require('./pageScripts')
 const logger = require('../config/logger')
 
@@ -53,6 +54,9 @@ function createInspectorManager({ maxSessions = 2, idleMs = 5 * 60 * 1000, maxLi
     s.queue = next.catch(() => {})
     return next
   }
+
+  // Lazy images and scroll reveals must be loaded before a full-page capture (see browser/lazyContent.js).
+  const settle = (s) => loadLazyContent(s.page, { maxHeight: MAX_FULLPAGE_HEIGHT })
 
   const snapshot = async (s) => {
     const size = await s.page.evaluate(callInPage('documentSize'))
@@ -145,6 +149,7 @@ function createInspectorManager({ maxSessions = 2, idleMs = 5 * 60 * 1000, maxLi
         await s.page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})
         s.status = response?.status() ?? null
         s.title = await s.page.title().catch(() => '')
+        await settle(s)
         const shot = await snapshot(s)
         touch(s) // the idle clock starts when the session is ready, not when loading began
         return { session: meta(s), snapshot: shot }
@@ -163,7 +168,10 @@ function createInspectorManager({ maxSessions = 2, idleMs = 5 * 60 * 1000, maxLi
     },
 
     info: (id, userId) => op(id, userId, async (s) => ({ session: meta(s) })),
-    screenshot: (id, userId) => op(id, userId, async (s) => ({ session: meta(s), snapshot: await snapshot(s) })),
+    screenshot: (id, userId) => op(id, userId, async (s) => {
+      await settle(s)
+      return { session: meta(s), snapshot: await snapshot(s) }
+    }),
 
     dom: (id, userId) =>
       op(id, userId, async (s) => ({ dom: await s.page.evaluate(callInPage('readDomTree', { maxNodes: MAX_DOM_NODES, maxDepth: MAX_DOM_DEPTH })) })),
@@ -193,6 +201,7 @@ function createInspectorManager({ maxSessions = 2, idleMs = 5 * 60 * 1000, maxLi
       op(id, userId, async (s) => {
         await s.page.setViewportSize(viewport)
         await s.page.waitForTimeout(250) // let responsive layout settle
+        await settle(s)
         return { session: meta(s), snapshot: await snapshot(s) }
       }),
 

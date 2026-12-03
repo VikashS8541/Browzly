@@ -11,9 +11,9 @@ import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { ErrorState } from '../../components/feedback/ErrorState'
-import { VIEWPORT_GROUPS, VIEWPORT_MAX, VIEWPORT_MIN } from '../../lib/catalog'
-import { normalizeHttpUrl } from '../../lib/format'
-import { listProjectOptions } from '../projects/projectsApi'
+import { ENGINES, VIEWPORT_GROUPS, VIEWPORT_MAX, VIEWPORT_MIN } from '../../lib/catalog'
+import { normalizeHttpUrl, safeJson } from '../../lib/format'
+import { listBrowserConfigs, listProjectOptions } from '../projects/projectsApi'
 import { useUserId } from '../projects/useProjects'
 import { ResultCard } from './ResultCard'
 import { fetchEngines } from './testingApi'
@@ -21,6 +21,7 @@ import { useRunTest } from './useRunTest'
 
 const CUSTOM = 'custom'
 const sizeValue = (w, h) => `${w}x${h}`
+const isPreset = (value) => VIEWPORT_GROUPS.some((g) => g.sizes.some(([w, h]) => sizeValue(w, h) === value))
 
 export default function TestingPage() {
   const userId = useUserId()
@@ -32,10 +33,36 @@ export default function TestingPage() {
   const [custom, setCustom] = useState({ width: '1280', height: '720' })
   const [fullPage, setFullPage] = useState(false)
   const [urlError, setUrlError] = useState('')
+  const [configId, setConfigId] = useState(params.get('config') ?? '')
+  const [configApplied, setConfigApplied] = useState(false)
   const [output, setOutput] = useState(null)
 
   const engines = useQuery({ queryKey: ['engines'], queryFn: fetchEngines, staleTime: 5 * 60 * 1000, retry: 1 })
   const projects = useQuery({ queryKey: ['projects', 'names', userId], queryFn: () => listProjectOptions(userId), enabled: Boolean(userId) })
+
+  // Saved browser configurations of the chosen project; picking one fills in its browsers and viewport.
+  const configs = useQuery({ queryKey: ['projects', 'configs', projectId], queryFn: () => listBrowserConfigs(projectId), enabled: Boolean(projectId) })
+  const savedConfigs = configs.data ?? []
+
+  const applyConfig = (c) => {
+    const cfg = safeJson(c.config, {})
+    const engineIds = (cfg.browsers ?? []).filter((id) => ENGINES.some((e) => e.id === id))
+    if (engineIds.length) setSelected(engineIds)
+    const { width, height } = cfg.viewport ?? {}
+    if (Number.isInteger(width) && Number.isInteger(height)) {
+      if (isPreset(sizeValue(width, height))) setSize(sizeValue(width, height))
+      else {
+        setSize(CUSTOM)
+        setCustom({ width: String(width), height: String(height) })
+      }
+    }
+  }
+  // Arriving from a project's "Test" button (?config=...): apply that configuration once, as soon as it has loaded.
+  if (!configApplied && configId && configs.data) {
+    setConfigApplied(true)
+    const c = configs.data.find((x) => x.$id === configId)
+    if (c) applyConfig(c)
+  }
 
   const { run, cancel } = useRunTest({ onResult: (res) => setOutput(res.out) })
 
@@ -118,10 +145,25 @@ export default function TestingPage() {
               ))}
               <option value={CUSTOM}>Custom size…</option>
             </Select>
-            <Select label="Project (optional)" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <Select label="Project (optional)" value={projectId} onChange={(e) => { setProjectId(e.target.value); setConfigId(''); setConfigApplied(true) }}>
               <option value="">No project</option>
               {(projects.data ?? []).map((p) => <option key={p.$id} value={p.$id}>{p.name}</option>)}
             </Select>
+            {projectId && savedConfigs.length > 0 && (
+              <Select
+                label="Saved configuration"
+                value={configId}
+                onChange={(e) => {
+                  setConfigId(e.target.value)
+                  setConfigApplied(true)
+                  const c = savedConfigs.find((x) => x.$id === e.target.value)
+                  if (c) applyConfig(c)
+                }}
+              >
+                <option value="">Current settings</option>
+                {savedConfigs.map((c) => <option key={c.$id} value={c.$id}>{c.name}</option>)}
+              </Select>
+            )}
           </div>
 
           {size === CUSTOM && (

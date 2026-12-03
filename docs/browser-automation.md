@@ -42,3 +42,6 @@ but not stored yet (stored screenshots arrive with Phase 8).
 - WebRTC is not filtered.
 - Rate limits and the per-user run lock are in-memory (per process).
 - Playwright WebKit is not Safari. Runs happen on the Browzly server (OS and arch are returned in every response), never on the user's device.
+
+## Lazy-loaded content in full-page captures
+Many sites load images and sections only when scrolled into view. For a full-page screenshot (Browser Testing, Responsive, and the Live Inspector preview, which also re-checks on refresh and viewport change) the runner first scrolls the page once from top to bottom (jumping, so smooth-scroll CSS cannot slow it), waits briefly for the images that started loading, returns to the top and then captures. This is bounded: at most 5 s of scrolling, 2.5 s waiting for images, and never beyond the tallest height captured in full, so endless-scroll pages and stuck images cannot stall a test. Consequences: the extra requests the scroll triggers appear in the network log, and images that load only after a long delay, a click or a login can still be missing. Viewport-only captures and the accessibility and performance scans do not scroll (they must measure the page as it loads).

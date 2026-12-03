@@ -11,7 +11,7 @@ export const ENGINES = [
 export const engineLabel = (id) => ENGINES.find((e) => e.id === id)?.label ?? id
 
 export const VIEWPORT_GROUPS = [
-  { label: 'Desktop', sizes: [[1920, 1080], [1680, 1050], [1440, 900], [1366, 768], [1280, 720]] },
+  { label: 'Desktop', sizes: [[1920, 1080], [1680, 1050], [1280, 720]] },
   { label: 'Laptop', sizes: [[1536, 864], [1440, 900], [1366, 768]] },
   { label: 'Tablet', sizes: [[1024, 768], [820, 1180], [768, 1024]] },
   { label: 'Mobile', sizes: [[430, 932], [414, 896], [390, 844], [375, 812], [360, 800], [320, 568]] },

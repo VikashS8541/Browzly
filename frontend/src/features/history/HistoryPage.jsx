@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, Search } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { Button } from '../../components/ui/Button'
 import { Pagination } from '../../components/ui/Pagination'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { SESSION_STATUSES } from '../../lib/catalog'
+import { useToastStore } from '../../stores/toastStore'
 import { listProjectOptions } from '../projects/projectsApi'
 import { useUserId } from '../projects/useProjects'
 import { SessionList } from './SessionList'
-import { listSessions, SESSIONS_PAGE_SIZE } from './sessionsApi'
+import { deleteSession, listSessions, SESSIONS_PAGE_SIZE } from './sessionsApi'
 
 export default function HistoryPage() {
   const userId = useUserId()
@@ -49,6 +51,20 @@ export default function HistoryPage() {
   })
   const filtered = Boolean(projectId || urlSearch) || status !== 'all'
 
+  const qc = useQueryClient()
+  const toast = useToastStore((s) => s.push)
+  const [toDelete, setToDelete] = useState(null)
+  const remove = useMutation({
+    mutationFn: (id) => deleteSession(id),
+    onSuccess: () => {
+      for (const key of ['history', 'dashboard', 'projects']) qc.invalidateQueries({ queryKey: [key] })
+      toast('Test session deleted', 'success')
+      setToDelete(null)
+      if (page > 0 && data?.rows.length === 1) update({ page: page > 1 ? String(page - 1) : '' }) // do not stay on an emptied page
+    },
+    onError: (err) => toast(err.message || 'Could not delete the session', 'danger'),
+  })
+
   return (
     <>
       <PageHeader title="Test history" description="Every test session you have run, newest first." />
@@ -78,10 +94,20 @@ export default function HistoryPage() {
         )
       ) : (
         <div className={isPlaceholderData ? 'opacity-60' : ''}>
-          <SessionList sessions={data.rows} projectNames={projectNames} />
+          <SessionList sessions={data.rows} projectNames={projectNames} onDelete={setToDelete} />
           <Pagination page={page} pageSize={SESSIONS_PAGE_SIZE} total={data.total} onChange={(p) => update({ page: p ? String(p) : '' })} />
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        title="Delete test session?"
+        message={`Delete the test session for ${toDelete?.url ?? ''}? Its findings, screenshots, comparisons and saved reports are deleted too. This cannot be undone.`}
+        confirmLabel="Delete"
+        danger
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate(toDelete.$id)}
+      />
     </>
   )
 }

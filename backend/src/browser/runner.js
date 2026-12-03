@@ -3,6 +3,7 @@ const pLimitModule = require('p-limit')
 const { closeBrowser, LABELS } = require('./engines')
 const crypto = require('node:crypto')
 const { createGuardedContext, NAV_TIMEOUT_MS, MAX_COLLECTED } = require('./guardedContext')
+const { loadLazyContent } = require('./lazyContent')
 const { deriveIssues, summarizeNetwork } = require('../diagnostics/issues')
 const { assertSafeUrl, UrlBlockedError } = require('../security/urlGuard')
 const logger = require('../config/logger')
@@ -168,6 +169,7 @@ async function runEngine({ url, engine, viewport, fullPage, allowPrivate, signal
     const response = await page.goto(safeUrl, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS })
     await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {})
     if (observeMs > 0) await page.waitForTimeout(Math.min(observeMs, MAX_OBSERVE_MS)) // let late errors and requests surface
+    if (screenshot && fullPage) await loadLazyContent(page, { maxHeight: MAX_FULLPAGE_HEIGHT }) // lazy images and scroll reveals must be loaded before a full-page capture
     pageUrl = page.url()
 
     const redirects = []

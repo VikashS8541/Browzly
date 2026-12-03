@@ -1,5 +1,5 @@
 import { Query } from '../../lib/appwrite'
-import { listRows } from '../../lib/db'
+import { deleteSessionData, listRows } from '../../lib/db'
 
 export const SESSIONS_PAGE_SIZE = 15
 
@@ -12,3 +12,6 @@ export function listSessions({ userId, projectId, status = 'all', search = '', p
   queries.push(Query.orderDesc('$createdAt'), Query.limit(pageSize), Query.offset(page * pageSize))
   return listRows('test_sessions', queries)
 }
+
+/** Delete one test session with its findings, screenshots, comparisons and saved reports (and their files). */
+export const deleteSession = (sessionId) => deleteSessionData(sessionId)

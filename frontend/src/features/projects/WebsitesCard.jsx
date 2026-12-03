@@ -10,7 +10,7 @@ import { Skeleton } from '../../components/ui/Skeleton'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { websiteSchema } from './schemas'
-import { useProjectMutations, useWebsites } from './useProjects'
+import { useBrowserConfigs, useProjectMutations, useWebsites } from './useProjects'
 
 function AddWebsiteForm({ projectId }) {
   const { addWebsite } = useProjectMutations()
@@ -32,6 +32,8 @@ export function WebsitesCard({ projectId }) {
   const { data, isPending, isError, error, refetch } = useWebsites(projectId)
   const { removeWebsite } = useProjectMutations()
   const [toRemove, setToRemove] = useState(null)
+  // The project's first saved configuration is preselected on the Testing page (it can be changed there).
+  const configId = useBrowserConfigs(projectId).data?.[0]?.$id
 
   return (
     <Card>
@@ -54,7 +56,7 @@ export function WebsitesCard({ projectId }) {
                   <p className="truncate text-sm font-medium" title={w.url}>{w.label || w.url}</p>
                   {w.label && <p className="truncate text-xs text-muted">{w.url}</p>}
                 </div>
-                <Button as={Link} to={`/testing?url=${encodeURIComponent(w.url)}&project=${projectId}`} variant="secondary" size="sm">
+                <Button as={Link} to={`/testing?url=${encodeURIComponent(w.url)}&project=${projectId}${configId ? `&config=${configId}` : ''}`} variant="secondary" size="sm">
                   <Play aria-hidden className="h-3.5 w-3.5" /> Test
                 </Button>
                 <Button variant="ghost" size="sm" aria-label={`Remove ${w.label || w.url}`} onClick={() => setToRemove(w)} className="h-8 w-8 px-0">

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { averageLoadMs, browserUsage, dailyTrend, distinctSites } from '../features/dashboard/stats'
 import { normalizeHttpUrl, relativeTime, safeJson } from '../lib/format'
+import { VIEWPORT_GROUPS } from '../lib/catalog'
 import { configSchema, projectSchema, websiteSchema } from '../features/projects/schemas'
 
 describe('dashboard stats', () => {
@@ -139,5 +140,17 @@ describe('deleteSessionData', () => {
     rowsByTable.test_sessions = [{ $id: 'sess' }]
     await deleteSessionData('sess')
     expect(calls).toEqual(['row:test_sessions:sess'])
+  })
+})
+
+describe('viewport presets', () => {
+  it('lists every size once: no size appears in two groups', () => {
+    const all = VIEWPORT_GROUPS.flatMap((g) => g.sizes.map(([w, h]) => `${w}x${h}`))
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('still offers every size that was offered before, including the default', () => {
+    const all = VIEWPORT_GROUPS.flatMap((g) => g.sizes.map(([w, h]) => `${w}x${h}`))
+    for (const s of ['1920x1080', '1680x1050', '1440x900', '1366x768', '1280x720', '1536x864', '1024x768', '820x1180', '768x1024', '430x932', '414x896', '390x844', '375x812', '360x800', '320x568']) expect(all).toContain(s)
   })
 })

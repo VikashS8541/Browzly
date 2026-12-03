@@ -16,7 +16,7 @@ vi.mock('../features/testing/testingApi', async (orig) => ({
   runTest: vi.fn(),
   saveSession: vi.fn(),
 }))
-vi.mock('../features/projects/projectsApi', () => ({ listProjectOptions: vi.fn() }))
+vi.mock('../features/projects/projectsApi', () => ({ listProjectOptions: vi.fn(), listBrowserConfigs: vi.fn() }))
 
 const engines = {
   engines: [
@@ -49,6 +49,7 @@ beforeEach(() => {
   api.fetchEngines.mockResolvedValue(engines)
   api.saveSession.mockResolvedValue({})
   projectsApi.listProjectOptions.mockResolvedValue([{ $id: 'p1', name: 'Shop' }])
+  projectsApi.listBrowserConfigs.mockResolvedValue([])
 })
 
 describe('TestingPage', () => {
@@ -133,5 +134,62 @@ describe('saveSession summary', () => {
     const { averageLoad } = await vi.importActual('../features/testing/testingApi')
     expect(averageLoad([{ timing: { loadMs: 100 } }, { timing: { loadMs: 300 } }, { ok: false }])).toBe(200)
     expect(averageLoad([{ ok: false }])).toBeNull()
+  })
+})
+
+describe('saved browser configurations', () => {
+  const cfg = (id, name, browsers, width, height) => ({ $id: id, name, config: JSON.stringify({ browsers, viewport: { width, height } }) })
+
+  it('arriving from a project applies its saved configuration: browsers and viewport', async () => {
+    projectsApi.listBrowserConfigs.mockResolvedValue([cfg('c1', 'Wide', ['chromium', 'firefox'], 1920, 1080)])
+    renderPage('/testing?url=https%3A%2F%2Fexample.com&project=p1&config=c1')
+    await waitFor(() => expect(screen.getByLabelText(/Firefox/)).toBeChecked())
+    expect(screen.getByLabelText(/Chromium/)).toBeChecked()
+    expect(screen.getByLabelText('Viewport')).toHaveValue('1920x1080')
+    expect(screen.getByLabelText('Saved configuration')).toHaveValue('c1')
+  })
+
+  it('a size that is not a preset becomes a custom size', async () => {
+    projectsApi.listBrowserConfigs.mockResolvedValue([cfg('c1', 'Odd', ['firefox'], 1000, 700)])
+    renderPage('/testing?project=p1&config=c1')
+    await waitFor(() => expect(screen.getByLabelText('Viewport')).toHaveValue('custom'))
+    expect(screen.getByLabelText(/Firefox/)).toBeChecked()
+    expect(screen.getByLabelText(/Chromium/)).not.toBeChecked()
+    expect(screen.getByDisplayValue('1000')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('700')).toBeInTheDocument()
+  })
+
+  it('the selector applies another configuration, and "Current settings" leaves things as they are', async () => {
+    projectsApi.listBrowserConfigs.mockResolvedValue([cfg('c1', 'Wide', ['chromium'], 1920, 1080), cfg('c2', 'Phone', ['firefox'], 390, 844)])
+    const user = userEvent.setup()
+    renderPage('/testing?project=p1')
+    const select = await screen.findByLabelText('Saved configuration')
+    expect(select).toHaveValue('') // nothing applied unless asked
+    await user.selectOptions(select, 'c2')
+    expect(screen.getByLabelText(/Firefox/)).toBeChecked()
+    expect(screen.getByLabelText('Viewport')).toHaveValue('390x844')
+    await user.selectOptions(select, '')
+    expect(screen.getByLabelText('Viewport')).toHaveValue('390x844')
+  })
+
+  it('an unavailable engine in a saved configuration is not silently run', async () => {
+    projectsApi.listBrowserConfigs.mockResolvedValue([cfg('c1', 'All', ['chromium', 'webkit'], 1366, 768)])
+    renderPage('/testing?project=p1&config=c1')
+    expect(await screen.findByLabelText(/WebKit/)).toBeDisabled()
+  })
+
+  it('without a project there is no configuration selector and nothing is fetched', async () => {
+    renderPage('/testing')
+    await screen.findByLabelText(/Firefox/)
+    expect(screen.queryByLabelText('Saved configuration')).not.toBeInTheDocument()
+    expect(projectsApi.listBrowserConfigs).not.toHaveBeenCalled()
+  })
+
+  it('a missing or deleted configuration id is ignored', async () => {
+    projectsApi.listBrowserConfigs.mockResolvedValue([cfg('c1', 'Wide', ['firefox'], 1920, 1080)])
+    renderPage('/testing?project=p1&config=gone')
+    await screen.findByLabelText('Saved configuration')
+    expect(screen.getByLabelText(/Firefox/)).not.toBeChecked()
+    expect(screen.getByLabelText('Viewport')).toHaveValue('1366x768')
   })
 })
