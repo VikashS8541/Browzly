@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Post-Phase-12 cleanup (2026-12-03)
+- Removed: unused packages `react-resizable-panels` and frontend `prettier` (no import, script or config); the stale Vite template text in frontend/README.md was replaced with a short pointer.
+- Changed (no behaviour change): the socket client is loaded on demand (first-load JavaScript 566 kB to 526 kB); the duplicated per-user key, rate-limit gate and private-target switch in the backend routes now live in one place each (middleware/rateLimit.js, security/allowPrivate.js).
+
 ### Phase 12 — QA, security review and deploy prep (2026-12-03)
 - Security: fixed the frontend `ws` denial-of-service advisory via an override (0 vulnerabilities in both packages); removed unused `bullmq`, `ioredis`, `REDIS_URL` and `@monaco-editor/react`.
 - Added: route-authentication, headers/CORS/body-limit and production-mode tests; SSRF matrix over every URL entry point; cross-browser UI check with axe (Chromium, Firefox, WebKit; gated by RUN_E2E=1).

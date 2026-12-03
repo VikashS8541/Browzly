@@ -29,7 +29,7 @@ _Last updated: 2026-12-02_
 | lucide-react | FE | Icons | Keep |
 | tailwindcss, postcss, autoprefixer | FE | Styling (v3) | Keep (`@tailwindcss/vite` not needed with v3) |
 | @monaco-editor/react | FE | (was planned for CSS Playground; never used) | Removed in Phase 12 |
-| react-resizable-panels | FE | Resizable inspector | Keep |
+| react-resizable-panels | FE | (planned for a resizable inspector; never used) | Removed in the post-Phase-12 cleanup |
 | recharts | FE | Dashboard charts | Keep |
 | react-hook-form, @hookform/resolvers, zod | FE | Forms + validation | Keep |
 | socket.io-client | FE | Live progress | Keep |

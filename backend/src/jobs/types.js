@@ -4,7 +4,7 @@ const { runSchema: sessionSchema } = require('../routes/sessions')
 const { runSchema: responsiveSchema } = require('../routes/responsive')
 const { schema: auditSchema } = require('../routes/audit')
 
-const allowPrivate = () => env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
+const { allowPrivateTargets: allowPrivate } = require('../security/allowPrivate')
 const uniq = (a) => [...new Set(a)]
 
 /**

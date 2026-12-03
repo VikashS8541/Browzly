@@ -1,7 +1,7 @@
 const { Router } = require('express')
 const { z } = require('zod')
 const env = require('../config/env')
-const { createRateLimit } = require('../middleware/rateLimit')
+const { createRateLimit, userKey: byUser, passesLimit } = require('../middleware/rateLimit')
 const { assertSafeUrl, MAX_URL_LENGTH } = require('../security/urlGuard')
 const { ENGINE_IDS } = require('../browser/engines')
 const { runResponsive, MAX_VIEWPORTS } = require('../browser/responsive')
@@ -26,12 +26,11 @@ const runSchema = z.object({
   observeMs: z.number().int().min(0).max(5000).optional(),
 })
 
-const allowPrivate = () => env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
+const { allowPrivateTargets: allowPrivate } = require('../security/allowPrivate')
 
 /** `deps` is injectable so route tests do not need real browsers. */
 function createResponsiveRouter({ run = runResponsive, lookup } = {}) {
   const router = Router()
-  const byUser = (req) => req.user?.id || req.ip
   const runLimit = createRateLimit({ points: 6, durationSec: 60, key: byUser })
   const active = new Set()
 
@@ -49,9 +48,7 @@ function createResponsiveRouter({ run = runResponsive, lookup } = {}) {
       if (err.status === 400) return res.status(422).json({ error: err.message, code: err.code })
       return next(err)
     }
-    const allowed = await new Promise((resolve) => {
-      Promise.resolve(runLimit(req, res, () => resolve(true))).then(() => resolve(false))
-    })
+    const allowed = await passesLimit(runLimit, req, res)
     if (!allowed || res.headersSent) return
     const userId = byUser(req)
     if (active.has(userId)) return res.status(429).json({ error: 'A responsive run is already in progress for your account.' })

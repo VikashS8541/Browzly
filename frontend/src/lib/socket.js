@@ -1,5 +1,6 @@
 import { io } from 'socket.io-client'
 import { API_URL, getAuthToken } from './api'
+import { registerRealtimeCloser } from './realtimeRegistry'
 
 let socket = null
 
@@ -23,3 +24,6 @@ export function closeSocket() {
     socket = null
   }
 }
+
+// Lets sign-out close this connection without importing this module (see realtimeRegistry.js).
+registerRealtimeCloser(closeSocket)

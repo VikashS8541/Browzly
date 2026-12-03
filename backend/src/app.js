@@ -20,11 +20,12 @@ const { createInspectorManager } = require('./inspector/manager')
 const { createRequireAuth } = require('./middleware/requireAuth')
 const { createRateLimit } = require('./middleware/rateLimit')
 const { verifyToken } = require('./appwrite/verifyToken')
+const { allowPrivateTargets } = require('./security/allowPrivate')
 
 /** `verify` is injectable for tests; production uses real Appwrite JWT verification. */
 function createApp({ verify = verifyToken, sessions = {}, inspector, responsive = {}, visual = {}, audit = {}, jobs = {}, reports = {} } = {}) {
   const app = express()
-  const allowPrivate = env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
+  const allowPrivate = allowPrivateTargets()
   const inspectorManager = inspector || createInspectorManager({ maxSessions: env.INSPECTOR_MAX_SESSIONS, allowPrivate })
   app.locals.inspector = inspectorManager
   const jobManager = jobs.manager || createJobManager({ maxRunning: env.MAX_CONCURRENT_BROWSERS, maxQueued: env.JOB_QUEUE_MAX })

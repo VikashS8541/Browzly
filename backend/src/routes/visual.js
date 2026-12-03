@@ -1,6 +1,6 @@
 const { Router } = require('express')
 const { z } = require('zod')
-const { createRateLimit } = require('../middleware/rateLimit')
+const { createRateLimit, userKey: byUser } = require('../middleware/rateLimit')
 const { compareImages, CompareError } = require('../visual/compare')
 
 // ~16 megapixel PNGs can be several MB; base64 inflates by a third.
@@ -15,7 +15,6 @@ const schema = z.object({
 /** Pure image comparison (synchronous CPU work, bounded by the megapixel cap in compare.js) of two PNGs the caller already holds. No network access, no URL is fetched here. */
 function createVisualRouter({ compare = compareImages } = {}) {
   const router = Router()
-  const byUser = (req) => req.user?.id || req.ip
   const limit = createRateLimit({ points: 20, durationSec: 60, key: byUser })
 
   router.post('/compare', limit, (req, res, next) => {

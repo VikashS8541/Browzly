@@ -1,17 +1,15 @@
 const { Router } = require('express')
-const env = require('../config/env')
-const { createRateLimit } = require('../middleware/rateLimit')
+const { createRateLimit, userKey: byUser, passesLimit } = require('../middleware/rateLimit')
 const { assertSafeUrl } = require('../security/urlGuard')
 const { createJobTypes } = require('../jobs/types')
 const { JobError } = require('../jobs/manager')
 
-const allowPrivate = () => env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
+const { allowPrivateTargets: allowPrivate } = require('../security/allowPrivate')
 
 /** Queue, inspect, fetch and cancel test jobs. Every job belongs to its creator; other users get a 404. */
 function createJobsRouter({ manager, registry, lookup } = {}) {
   const router = Router()
   const types = createJobTypes({ lookup })
-  const byUser = (req) => req.user?.id || req.ip
   const createLimit = createRateLimit({ points: 12, durationSec: 60, key: byUser })
 
   router.post('/', async (req, res, next) => {
@@ -32,9 +30,7 @@ function createJobsRouter({ manager, registry, lookup } = {}) {
       if (err.status === 400) return res.status(422).json({ error: err.message, code: err.code })
       return next(err)
     }
-    const allowed = await new Promise((resolve) => {
-      Promise.resolve(createLimit(req, res, () => resolve(true))).then(() => resolve(false))
-    })
+    const allowed = await passesLimit(createLimit, req, res)
     if (!allowed || res.headersSent) return
     const status = await Promise.race([adapter.available(), new Promise((resolve) => setTimeout(() => resolve({ ok: false }), 8000))]).catch(() => ({ ok: false }))
     if (!status.ok) return res.status(503).json({ error: 'The selected runner is not available right now.', code: 'runner_unavailable' })

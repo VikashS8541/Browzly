@@ -1,7 +1,7 @@
 const { Router } = require('express')
 const { z } = require('zod')
 const env = require('../config/env')
-const { createRateLimit } = require('../middleware/rateLimit')
+const { createRateLimit, userKey: byUser, passesLimit } = require('../middleware/rateLimit')
 const { assertSafeUrl, MAX_URL_LENGTH } = require('../security/urlGuard')
 const { probeEngines, ENGINE_IDS } = require('../browser/engines')
 const { runSession } = require('../browser/runner')
@@ -19,12 +19,11 @@ const runSchema = z.object({
 })
 
 // Private targets are a local-development convenience only and can never be enabled in production.
-const allowPrivate = () => env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV !== 'production'
+const { allowPrivateTargets: allowPrivate } = require('../security/allowPrivate')
 
 /** `deps` is injectable so route tests do not need real browsers or DNS. */
 function createSessionsRouter({ run = runSession, probe = probeEngines, lookup } = {}) {
   const router = Router()
-  const byUser = (req) => req.user?.id || req.ip
   const runLimit = createRateLimit({ points: 12, durationSec: 60, key: byUser })
   const active = new Set() // one running test per user: bounds browser resource use
 
@@ -57,9 +56,7 @@ function createSessionsRouter({ run = runSession, probe = probeEngines, lookup }
       if (err.status === 400) return res.status(422).json({ error: err.message, code: err.code })
       return next(err)
     }
-    const allowed = await new Promise((resolve) => {
-      Promise.resolve(runLimit(req, res, () => resolve(true))).then(() => resolve(false)) // resolves false if the limiter answered 429 itself
-    })
+    const allowed = await passesLimit(runLimit, req, res)
     if (!allowed || res.headersSent) return
     if (active.has(userId)) return res.status(429).json({ error: 'A test is already running for your account. Wait for it to finish.' })
 

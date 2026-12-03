@@ -1,6 +1,6 @@
 const { Router } = require('express')
 const { z } = require('zod')
-const { createRateLimit } = require('../middleware/rateLimit')
+const { createRateLimit, userKey: user, passesLimit } = require('../middleware/rateLimit')
 const { MAX_URL_LENGTH } = require('../security/urlGuard')
 const { ENGINE_IDS } = require('../browser/engines')
 const { MAX_CSS_BYTES } = require('../inspector/manager')
@@ -15,7 +15,6 @@ const idSchema = z.string().regex(/^[a-f0-9]{32}$/)
 /** Live Inspector API. `manager` is injectable so route tests need no real browser. */
 function createInspectorRouter(manager) {
   const router = Router()
-  const user = (req) => req.user?.id || req.ip
   const openLimit = createRateLimit({ points: 10, durationSec: 60, key: user })
   const opLimit = createRateLimit({ points: 240, durationSec: 60, key: user })
 
@@ -48,7 +47,7 @@ function createInspectorRouter(manager) {
     const body = parse(openSchema, req.body, res)
     if (!body) return
     await manager.validate(body.url) // refused URLs cost nothing, so they do not use the open budget
-    if (!(await new Promise((resolve) => { Promise.resolve(openLimit(req, res, () => resolve(true))).then(() => resolve(false)) }))) return
+    if (!(await passesLimit(openLimit, req, res))) return
     res.status(201).json(await manager.open({ userId: user(req), ...body }))
   }))
 
